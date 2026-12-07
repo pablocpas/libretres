@@ -43,6 +43,15 @@ class AppUpdatesTest {
         assertNull(AppUpdates.parseRelease(json, response(digest = null))!!.sha256)
     }
 
+    @Test
+    fun `las notas pueden declarar la version minima sin que se vea`() {
+        val body = "Versión de mantenimiento.\\n\\n<!-- libretres-minima: 0.4.0 -->"
+        assertEquals("0.4.0", AppUpdates.parseRelease(json, response(body = body))!!.minimumVersion)
+        assertNull(AppUpdates.parseRelease(json, response(body = "Sin marca"))!!.minimumVersion)
+        assertNull(AppUpdates.parseRelease(json, response(body = "<!-- libretres-minima: pronto -->"))!!.minimumVersion)
+        assertNull(AppUpdates.parseRelease(json, response())!!.minimumVersion)
+    }
+
     /** Lo que devuelve `GET /repos/pablocpas/libretres/releases/latest` (recortado). */
     private fun response(
         draft: Boolean = false,
@@ -50,12 +59,14 @@ class AppUpdatesTest {
         assetName: String = "app-release.apk",
         url: String = "https://github.com/pablocpas/libretres/releases/download/v0.7.1/app-release.apk",
         digest: String? = "sha256:892029b5ec8db08f741871673d81fbd0ca8c291db1e8e64fc57d63a22872635a",
+        body: String? = null,
     ) = """
         {
           "tag_name": "v0.7.1",
           "name": "LibreTres 0.7.1",
           "draft": $draft,
           "prerelease": $prerelease,
+          ${if (body != null) "\"body\": \"$body\"," else ""}
           "html_url": "https://github.com/pablocpas/libretres/releases/tag/v0.7.1",
           "assets": [
             {

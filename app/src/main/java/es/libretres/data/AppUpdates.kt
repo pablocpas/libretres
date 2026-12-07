@@ -43,6 +43,13 @@ data class AppRelease(
     /** SHA-256 en hexadecimal que publica GitHub para el APK, si lo da. */
     val sha256: String?,
     val sizeBytes: Long,
+    /**
+     * Versión mínima de LibreTres que se da por buena, si las notas la declaran con
+     * `<!-- libretres-minima: X -->` (no se ve en la página de GitHub). Por debajo, la
+     * actualización es importante: algo de atresplayer ha cambiado y la versión
+     * instalada ya no se comporta como debe. Se arrastra en las notas de cada release.
+     */
+    val minimumVersion: String? = null,
 )
 
 sealed interface UpdateState {
@@ -50,7 +57,8 @@ sealed interface UpdateState {
     data object Checking : UpdateState
     /** Solo tras buscar a mano: la UI lo cuenta y vuelve a [Idle]. */
     data object UpToDate : UpdateState
-    data class Available(val release: AppRelease) : UpdateState
+    /** [important]: la versión instalada está por debajo de la mínima que declara la release. */
+    data class Available(val release: AppRelease, val important: Boolean = false) : UpdateState
     data class Downloading(val release: AppRelease, val progress: Float?) : UpdateState
     /** El instalador del sistema ya está pidiendo confirmación. */
     data class Installing(val release: AppRelease) : UpdateState
@@ -106,15 +114,24 @@ class AppUpdates(
     private val mutableState = MutableStateFlow<UpdateState>(UpdateState.Idle)
     val state: StateFlow<UpdateState> = mutableState.asStateFlow()
 
-    /** Al abrir la app: si toca y está activado en Ajustes. */
+    /**
+     * Al abrir la app: si toca y está activado en Ajustes. Con una actualización
+     * importante pendiente se comprueba en cada arranque y no se puede aparcar.
+     */
     fun checkIfDue() {
         if (!settings.current.checkUpdates || job?.isActive == true) return
-        if (nowMillis() - prefs.getLong(KEY_LAST_CHECK, 0) < CHECK_INTERVAL_MS) return
+        val importantPending = prefs.getBoolean(KEY_IMPORTANT_PENDING, false)
+        if (!importantPending && nowMillis() - prefs.getLong(KEY_LAST_CHECK, 0) < CHECK_INTERVAL_MS) return
         job = scope.launch {
             val release = runCatching { latestRelease() }.getOrNull() ?: return@launch
-            prefs.edit { putLong(KEY_LAST_CHECK, nowMillis()) }
-            if (!isNewer(release.version, currentVersion) || isSnoozed(release)) return@launch
-            mutableState.value = UpdateState.Available(release)
+            val important = isImportant(release)
+            prefs.edit {
+                putLong(KEY_LAST_CHECK, nowMillis())
+                putBoolean(KEY_IMPORTANT_PENDING, important)
+            }
+            if (!isNewer(release.version, currentVersion)) return@launch
+            if (!important && isSnoozed(release)) return@launch
+            mutableState.value = UpdateState.Available(release, important)
         }
     }
 
@@ -126,15 +143,26 @@ class AppUpdates(
             mutableState.value = runCatching { latestRelease() }.fold(
                 onSuccess = { release ->
                     prefs.edit { putLong(KEY_LAST_CHECK, nowMillis()) }
-                    if (isNewer(release.version, currentVersion)) UpdateState.Available(release) else UpdateState.UpToDate
+                    if (isNewer(release.version, currentVersion)) {
+                        UpdateState.Available(release, isImportant(release))
+                    } else {
+                        UpdateState.UpToDate
+                    }
                 },
                 onFailure = { UpdateState.Failed(UpdateState.Failed.Reason.CHECK) },
             )
         }
     }
 
-    /** "Más tarde": no se vuelve a ofrecer esta versión en unos días. */
+    /**
+     * "Más tarde": no se vuelve a ofrecer esta versión en unos días. Una importante
+     * solo se cierra: vuelve en el siguiente arranque.
+     */
     fun snooze(release: AppRelease) {
+        if (isImportant(release)) {
+            mutableState.value = UpdateState.Idle
+            return
+        }
         prefs.edit {
             putString(KEY_SNOOZED_VERSION, release.version)
             putLong(KEY_SNOOZED_AT, nowMillis())
@@ -173,6 +201,10 @@ class AppUpdates(
         job?.cancel()
         mutableState.value = UpdateState.Idle
     }
+
+    /** La instalada está por debajo de la mínima que declara la release. */
+    fun isImportant(release: AppRelease): Boolean =
+        release.minimumVersion?.let { isNewer(it, currentVersion) } == true
 
     private fun isSnoozed(release: AppRelease): Boolean =
         prefs.getString(KEY_SNOOZED_VERSION, null) == release.version &&
@@ -265,6 +297,8 @@ class AppUpdates(
         private const val KEY_LAST_CHECK = "last_check"
         private const val KEY_SNOOZED_VERSION = "snoozed_version"
         private const val KEY_SNOOZED_AT = "snoozed_at"
+        private const val KEY_IMPORTANT_PENDING = "important_pending"
+        private val MINIMUM_MARK = Regex("""<!--\s*libretres-minima:\s*v?(\d+(?:\.\d+){1,3})\s*-->""")
 
         /** `1.10.0` es más nueva que `1.9.2`; las partes que no son números cuentan como 0. */
         fun isNewer(candidate: String, current: String): Boolean {
@@ -297,6 +331,8 @@ class AppUpdates(
                 apkUrl = url,
                 sha256 = (apk["digest"] as? JsonPrimitive)?.contentOrNull?.takeIf { it.startsWith("sha256:") }?.removePrefix("sha256:"),
                 sizeBytes = (apk["size"] as? JsonPrimitive)?.longOrNull ?: 0L,
+                minimumVersion = (root["body"] as? JsonPrimitive)?.contentOrNull
+                    ?.let { MINIMUM_MARK.find(it)?.groupValues?.get(1) },
             )
         }
     }

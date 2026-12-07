@@ -28,6 +28,12 @@ data class DeviceProfile(
             else -> "androidPhone"
         }
 
+    /**
+     * Clave de `checkVersion.*`: la oficial elige tableta por su recurso `is_tablet`
+     * (`values-sw600dp`), el mismo criterio que [isTablet].
+     */
+    val versionCheckKey: String get() = if (isTablet) "androidTablet" else "androidPhone"
+
     /** Rama de `uspDisable`. */
     val uspKey: String get() = if (isTv) "androidTv" else "androidMobile"
 
@@ -62,7 +68,8 @@ data class DeviceProfile(
 class OfficialPlayerQuery(
     private val catalog: CatalogRepository,
     private val device: DeviceProfile,
-    private val version: String = OfficialClient.VERSION,
+    /** La versión que se presenta en ese momento (ver [OfficialVersionCheck]). */
+    private val version: () -> String = { OfficialClient.version },
     private val json: Json = Json { ignoreUnknownKeys = true; isLenient = true },
 ) {
     suspend fun appendTo(href: String): String {
@@ -91,7 +98,8 @@ class OfficialPlayerQuery(
             val branch = (json.parseToJsonElement(raw) as? JsonObject)?.get(device.uspKey) as? JsonObject
             (branch?.get("versionApp") as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
         }.orEmpty()
-        return versions.any { version.startsWith(it) }
+        val current = version()
+        return versions.any { current.startsWith(it) }
     }
 
     private suspend fun patternDevice(): String =

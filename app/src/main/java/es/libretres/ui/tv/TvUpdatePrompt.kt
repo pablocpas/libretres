@@ -29,10 +29,15 @@ import es.libretres.ui.rememberUpdateState
 fun TvUpdatePrompt(updates: AppUpdates, onMessage: (String) -> Unit) {
     when (val state = rememberUpdateState(updates, onMessage)) {
         is UpdateState.Available -> TvOptionsDialog(
-            title = stringResource(R.string.update_available_title, state.release.version),
+            title = stringResource(
+                if (state.important) R.string.update_important_title else R.string.update_available_title,
+                state.release.version,
+            ),
             options = listOf(
                 TvOption(stringResource(R.string.update_now)) { updates.update(state.release) },
-                TvOption(stringResource(R.string.update_later)) { updates.snooze(state.release) },
+                TvOption(stringResource(if (state.important) R.string.update_not_now else R.string.update_later)) {
+                    updates.snooze(state.release)
+                },
             ),
             onDismiss = { updates.snooze(state.release) },
         )

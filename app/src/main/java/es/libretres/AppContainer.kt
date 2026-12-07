@@ -12,6 +12,7 @@ import es.libretres.data.Favorites
 import es.libretres.data.DeviceProfile
 import es.libretres.data.OfficialClient
 import es.libretres.data.OfficialPlayerQuery
+import es.libretres.data.OfficialVersionCheck
 import es.libretres.data.RawDocumentCache
 import es.libretres.data.SafeHttpsClient
 import es.libretres.data.SessionCookieJar
@@ -48,6 +49,13 @@ class AppContainer(context: Context) {
             )
         }
         .build()
+    private val device = DeviceProfile.of(context)
+
+    /**
+     * Qué versión de la app oficial presentar: la guardada se adopta ya, antes de la
+     * primera petición, y se vuelve a consultar al arrancar.
+     */
+    private val officialVersion = OfficialVersionCheck(context, okHttpClient, device)
     private val httpClient = SafeHttpsClient(okHttpClient, hostPolicy)
     private val parser = AtresplayerJsonParser()
 
@@ -60,7 +68,7 @@ class AppContainer(context: Context) {
     val playbackRepository = DefaultPlaybackRepository(
         catalogRepository,
         parser,
-        OfficialPlayerQuery(catalogRepository, DeviceProfile.of(context)),
+        OfficialPlayerQuery(catalogRepository, device),
     )
     val settings = AppSettings(context)
     /** Versiones nuevas desde GitHub Releases, con un cliente propio limitado a GitHub. */
@@ -79,5 +87,6 @@ class AppContainer(context: Context) {
 
     init {
         scope.launch { session.restore() }
+        scope.launch { officialVersion.refresh() }
     }
 }

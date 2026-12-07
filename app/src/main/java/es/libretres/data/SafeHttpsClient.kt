@@ -174,7 +174,7 @@ class SafeHttpsClient(
 
     companion object {
         /** El de la app oficial en la API (ver [OfficialClient]). */
-        const val USER_AGENT = OfficialClient.API_USER_AGENT
+        val USER_AGENT: String get() = OfficialClient.apiUserAgent
         private const val MAX_REDIRECTS = 3
         private const val MAX_ERROR_BODY_BYTES = 4L * 1024
 

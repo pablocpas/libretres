@@ -20,10 +20,28 @@ fun UpdatePrompt(updates: AppUpdates, onMessage: (String) -> Unit) {
     when (val state = rememberUpdateState(updates, onMessage)) {
         is UpdateState.Available -> AlertDialog(
             onDismissRequest = { updates.snooze(state.release) },
-            title = { Text(stringResource(R.string.update_available_title, state.release.version)) },
-            text = { Text(stringResource(R.string.update_available_text, updates.currentVersion)) },
+            title = {
+                Text(
+                    stringResource(
+                        if (state.important) R.string.update_important_title else R.string.update_available_title,
+                        state.release.version,
+                    ),
+                )
+            },
+            text = {
+                Text(
+                    stringResource(
+                        if (state.important) R.string.update_important_text else R.string.update_available_text,
+                        updates.currentVersion,
+                    ),
+                )
+            },
             confirmButton = { TextButton(onClick = { updates.update(state.release) }) { Text(stringResource(R.string.update_now)) } },
-            dismissButton = { TextButton(onClick = { updates.snooze(state.release) }) { Text(stringResource(R.string.update_later)) } },
+            dismissButton = {
+                TextButton(onClick = { updates.snooze(state.release) }) {
+                    Text(stringResource(if (state.important) R.string.update_not_now else R.string.update_later))
+                }
+            },
         )
         is UpdateState.Downloading -> AlertDialog(
             onDismissRequest = {},

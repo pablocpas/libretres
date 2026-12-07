@@ -56,6 +56,9 @@
     <string name="settings_check_now_summary">Comprueba ahora si hay una versión nueva</string>
     <string name="update_available_title">LibreTres %1$s disponible</string>
     <string name="update_available_text">Hay una versión nueva (tienes la %1$s). Se descarga desde GitHub y Android te pedirá confirmación para instalarla.</string>
+    <string name="update_important_title">Actualización importante: LibreTres %1$s</string>
+    <string name="update_important_text">Atresplayer ha cambiado algo y la versión que tienes (%1$s) puede dejar de funcionar bien. Se descarga desde GitHub y Android te pedirá confirmación para instalarla.</string>
+    <string name="update_not_now">Ahora no</string>
     <string name="update_now">Actualizar</string>
     <string name="update_later">Más tarde</string>
     <string name="update_downloading">Descargando LibreTres %1$s…</string>

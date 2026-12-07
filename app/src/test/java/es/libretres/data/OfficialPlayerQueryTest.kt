@@ -55,7 +55,7 @@ class OfficialPlayerQueryTest {
 
     @Test
     fun `una version listada en uspDisable pide usp=false`() = runTest {
-        val url = OfficialPlayerQuery(catalog(live), DeviceProfile(isTv = false), version = "5.10.0").appendTo(href)
+        val url = OfficialPlayerQuery(catalog(live), DeviceProfile(isTv = false), version = { "5.10.0" }).appendTo(href)
         assertEquals("$href?NODRM=true&usp=false&device=mobile", url)
     }
 
