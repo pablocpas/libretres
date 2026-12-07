@@ -7,6 +7,7 @@ import es.libretres.data.AtresplayerJsonParser
 import es.libretres.data.DefaultCatalogRepository
 import es.libretres.data.DefaultPlaybackRepository
 import es.libretres.data.DeepLinkResolver
+import es.libretres.data.Favorites
 import es.libretres.data.RawDocumentCache
 import es.libretres.data.SafeHttpsClient
 import es.libretres.data.SessionCookieJar
@@ -40,6 +41,8 @@ class AppContainer(context: Context) {
     val settings = AppSettings(context)
     val deepLinkResolver = DeepLinkResolver(catalogRepository)
     val watchHistory = WatchHistory(context.filesDir.resolve("watch-history.json"))
+    val favorites = Favorites(context.filesDir.resolve("favorites.json"))
+
     val session = SessionRepository(sessionCookieJar, AccountService(httpClient))
 
     /**

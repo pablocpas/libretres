@@ -3,7 +3,6 @@ package es.libretres.data
 import androidx.core.util.AtomicFile
 import es.libretres.domain.CatalogItem
 import es.libretres.domain.ContentKind
-import es.libretres.domain.ImageCrop
 import java.io.File
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -20,7 +19,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
@@ -92,7 +90,15 @@ class WatchHistory(
         )
     }
 
-    fun remove(itemId: String) = save(mutableEntries.value.filterNot { it.item.key == itemId })
+    /** Quita la entrada y la devuelve, para poder deshacerlo con [restore]. */
+    fun remove(itemId: String): WatchEntry? {
+        val removed = entryFor(itemId) ?: return null
+        save(mutableEntries.value.filterNot { it.item.key == itemId })
+        return removed
+    }
+
+    /** Vuelve a poner una entrada quitada, tal como estaba. */
+    fun restore(entry: WatchEntry) = save(mutableEntries.value.filterNot { it.item.key == entry.item.key } + entry)
 
     /** Solo lo empezado y no terminado, lo más reciente primero. */
     val resumable: List<WatchEntry>
@@ -133,19 +139,7 @@ class WatchHistory(
     }.getOrDefault(emptyList())
 
     private fun WatchEntry.toJson(): JsonObject = buildJsonObject {
-        put("id", item.id)
-        put("resourceId", item.key)
-        put("title", item.title)
-        item.subtitle?.let { put("subtitle", it) }
-        item.imageUrl?.let { put("imageUrl", it) }
-        item.posterUrl?.let { put("posterUrl", it) }
-        put("kind", item.kind.name)
-        item.formatId?.let { put("formatId", it) }
-        item.formatTitle?.let { put("formatTitle", it) }
-        item.seasonTitle?.let { put("seasonTitle", it) }
-        item.episodeNumber?.let { put("episodeNumber", it) }
-        item.pageHref?.let { put("pageHref", it) }
-        item.webPath?.let { put("webPath", it) }
+        putCatalogItem(item)
         put("positionMs", positionMs)
         put("durationMs", durationMs)
         put("updatedAt", updatedAtMillis)
@@ -153,26 +147,8 @@ class WatchHistory(
     }
 
     private fun JsonObject.toEntry(): WatchEntry? {
-        fun text(key: String) = (get(key) as? JsonPrimitive)?.contentOrNull
         fun long(key: String) = (get(key) as? JsonPrimitive)?.longOrNull
-        val id = text("id") ?: return null
-        val item = CatalogItem(
-            id = id,
-            resourceId = text("resourceId") ?: id,
-            title = text("title") ?: return null,
-            subtitle = text("subtitle"),
-            kind = runCatching { ContentKind.valueOf(text("kind").orEmpty()) }.getOrDefault(ContentKind.VIDEO),
-            pageHref = text("pageHref"),
-            webPath = text("webPath"),
-            images = buildMap {
-                text("imageUrl")?.let { put(ImageCrop.HORIZONTAL, it) }
-                text("posterUrl")?.let { put(ImageCrop.VERTICAL, it) }
-            },
-            formatId = text("formatId"),
-            formatTitle = text("formatTitle"),
-            seasonTitle = text("seasonTitle"),
-            episodeNumber = (get("episodeNumber") as? JsonPrimitive)?.longOrNull?.toInt(),
-        )
+        val item = toCatalogItem() ?: return null
         return WatchEntry(
             item,
             long("positionMs") ?: 0L,

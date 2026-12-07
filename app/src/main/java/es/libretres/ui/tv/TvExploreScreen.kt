@@ -29,16 +29,37 @@ import es.libretres.domain.ExploreEntry
 import es.libretres.domain.ExploreSectionKind
 import es.libretres.ui.rememberExploreScreen
 import es.libretres.ui.text
+import es.libretres.ui.RootReselectionEffect
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 
 /** Explorar en TV: rejilla adaptativa agrupada por canales, categorías y últimos 7 días. */
 @Composable
 fun TvExploreScreen(
     repository: CatalogRepository,
     onOpenEntry: (ExploreEntry) -> Unit,
+    reselectRequest: Int = 0,
 ) {
     val screen = rememberExploreScreen(repository)
     val state = screen.state
     val context = LocalContext.current
+    val gridState = rememberLazyGridState()
+    // Repetir Explorar en el menú vuelve arriba y a la primera entrada.
+    val firstTile = remember { FocusRequester() }
+    var firstTileFocused by remember { mutableStateOf(false) }
+    RootReselectionEffect(reselectRequest) {
+        gridState.scrollToItem(0)
+        if (state.sections.any { it.entries.isNotEmpty() }) {
+            firstTileFocused = false
+            requestFocusUntilGranted(firstTile) { firstTileFocused }
+        }
+    }
     Column(Modifier.fillMaxSize()) {
         TvScreenTitle(stringResource(R.string.tab_explore))
         when {
@@ -47,15 +68,24 @@ fun TvExploreScreen(
                 state.error?.text(context) ?: stringResource(R.string.state_empty_module),
                 screen.viewModel::retry,
             )
-            else -> LazyVerticalGrid(
+            // La fila enfocada sube con aire para su título de sección encima (ver TvScrolling).
+            else -> ProvideTvVerticalScroll(top = 56.dp) { LazyVerticalGrid(
+                state = gridState,
                 columns = GridCells.Adaptive(minSize = 180.dp),
-                contentPadding = PaddingValues(start = TvHorizontalMargin, end = TvHorizontalMargin, bottom = TvVerticalMargin),
+                contentPadding = PaddingValues(
+                    start = TvHorizontalMargin,
+                    end = TvHorizontalMargin,
+                    top = TvFocusScaleRoom,
+                    bottom = TvVerticalMargin,
+                ),
                 horizontalArrangement = Arrangement.spacedBy(20.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp),
                 modifier = Modifier
                     .fillMaxSize()
+                    .tvTopFade(TvFocusScaleRoom)
                     .focusRestorer(),
             ) {
+                val firstSection = state.sections.indexOfFirst { it.entries.isNotEmpty() }
                 state.sections.forEachIndexed { sectionIndex, section ->
                     if (section.entries.isEmpty()) return@forEachIndexed
                     item(key = "header-$sectionIndex-${section.title}", span = { GridItemSpan(maxLineSpan) }, contentType = "header") {
@@ -70,7 +100,14 @@ fun TvExploreScreen(
                         items = section.entries,
                         key = { _, entry -> "$sectionIndex/${entry.id}" },
                     ) { index, entry ->
-                        val focus = if (sectionIndex == 0 && index == 0) Modifier.initialFocus() else Modifier
+                        val focus = if (sectionIndex == firstSection && index == 0) {
+                            Modifier
+                                .initialFocus()
+                                .focusRequester(firstTile)
+                                .onFocusChanged { if (it.hasFocus) firstTileFocused = true }
+                        } else {
+                            Modifier
+                        }
                         if (section.kind == ExploreSectionKind.CHANNELS) {
                             TvChannelCard(
                                 title = entry.title,
@@ -107,6 +144,6 @@ fun TvExploreScreen(
                     }
                 }
             }
-        }
+        } }
     }
 }

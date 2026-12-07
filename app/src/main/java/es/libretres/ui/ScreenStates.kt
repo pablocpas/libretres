@@ -217,6 +217,29 @@ fun rememberSearchScreen(repository: CatalogRepository, onError: (String) -> Uni
     return SearchScreenState(viewModel, state)
 }
 
+/** "+" / "✓" de "Mi lista" en una ficha. */
+class FavoriteToggle(val isFavorite: Boolean, val toggle: () -> Unit)
+
+/** `null` si el item no se puede guardar (un directo, un canal). */
+@Composable
+fun rememberFavoriteToggle(favorites: es.libretres.data.Favorites, item: CatalogItem): FavoriteToggle? {
+    val items by favorites.items.collectAsStateWithLifecycle()
+    if (!es.libretres.data.Favorites.canAdd(item)) return null
+    val isFavorite = remember(items, item.key) { items.any { it.key == item.key } }
+    return FavoriteToggle(isFavorite) { favorites.toggle(item) }
+}
+
+/** Lo que se guarda en "Mi lista" desde la ficha de un formato: la tarjeta, completada con la ficha. */
+fun ProgramUiState.favoriteItem(program: CatalogItem): CatalogItem {
+    val detail = detail ?: return program
+    return program.copy(
+        title = detail.title.ifBlank { program.title },
+        images = program.images.ifEmpty { detail.images },
+        webPath = program.webPath ?: detail.webPath,
+        monoChapter = program.monoChapter || detail.monoChapter,
+    )
+}
+
 class ExploreScreenState(val viewModel: ExploreViewModel, val state: ExploreUiState)
 
 /**

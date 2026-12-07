@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import es.libretres.domain.BlockReason
+import es.libretres.data.FavoriteEntry
+import es.libretres.data.WatchEntry
 import es.libretres.domain.CatalogItem
 import es.libretres.domain.RowLayout
 import es.libretres.domain.RowSize
@@ -12,7 +14,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-enum class Tab { HOME, LIVE, SEARCH, EXPLORE }
+enum class Tab { HOME, LIVE, SEARCH, EXPLORE, MY_LIST }
 
 /** Cualquier pantalla que puede ocupar el host principal. */
 sealed interface AppDestination
@@ -54,6 +56,13 @@ sealed interface UiMessage {
     /** Directo programado: "Empieza hoy · 16:10". */
     data class StartsAt(val schedule: String) : UiMessage
     data object LinkNotFound : UiMessage
+
+    /** Se quitó un item de "Seguir viendo" o de "Mi lista"; el aviso ofrece deshacerlo. */
+    data class RemovedFromHistory(val entry: WatchEntry) : UiMessage
+    data class RemovedFromMyList(val entry: FavoriteEntry) : UiMessage
+
+    /** Un enlace recibido se está resolviendo (necesita red): dura hasta que acaba. */
+    data object OpeningLink : UiMessage
 }
 
 /**
@@ -221,8 +230,10 @@ class NavigationViewModel(private val savedStateHandle: SavedStateHandle) : View
         mutableState.value = mutableState.value.copy(message = message)
     }
 
-    fun dismissMessage() {
-        mutableState.value = mutableState.value.copy(message = null)
+    /** Quita el mensaje visible; con [only], solo si sigue siendo ese (otro más nuevo se respeta). */
+    fun dismissMessage(only: UiMessage? = null) {
+        val current = mutableState.value
+        if (only == null || current.message == only) mutableState.value = current.copy(message = null)
     }
 
     private fun release(key: String) {

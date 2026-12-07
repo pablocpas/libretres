@@ -65,17 +65,99 @@ import es.libretres.ui.metaLine
 import es.libretres.ui.mobile.LoadMoreOnGridScrollEnd
 import es.libretres.ui.mobile.colorFromHex
 import es.libretres.ui.scheduleLabel
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import kotlinx.coroutines.delay
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.CompositionLocalProvider
+import es.libretres.ui.FavoriteToggle
+import androidx.tv.material3.Icon
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.Icons
+
+/**
+ * Si la pantalla ya dio su foco inicial. Es estado de la pantalla, no del elemento
+ * que lo pide: un elemento de una lista perezosa sale de la composición al hacer
+ * scroll y, al volver (también cuando la lista lo compone para buscar adónde
+ * mover el foco), traía un "foco inicial" nuevo que se lo quitaba al usuario.
+ */
+@Stable
+internal class ScreenInitialFocus {
+    var granted by mutableStateOf(false)
+}
+
+private val LocalScreenInitialFocus = staticCompositionLocalOf<ScreenInitialFocus?> { null }
+
+/** Un foco inicial por pantalla (o diálogo): se crea al entrar y se olvida al salir. */
+@Composable
+internal fun ProvideScreenInitialFocus(content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalScreenInitialFocus provides remember { ScreenInitialFocus() }, content = content)
+}
 
 /**
  * Pide el foco al entrar en la pantalla. Sin esto, al abrir un destino desde el
- * drawer el foco se queda en el drawer y la pantalla parece "muerta".
+ * drawer el foco se queda en el drawer y la pantalla parece "muerta". Con
+ * [enabled] a `false` (un botón aún deshabilitado) espera a que se pueda enfocar.
+ * Solo lo obtiene el primero que lo consigue en cada pantalla.
  */
 @Composable
-internal fun Modifier.initialFocus(): Modifier {
+internal fun Modifier.initialFocus(enabled: Boolean = true): Modifier {
+    val screen = LocalScreenInitialFocus.current ?: remember { ScreenInitialFocus() }
     val requester = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { requester.requestFocus() } }
-    return focusRequester(requester)
+    LaunchedEffect(screen, enabled) {
+        if (enabled) requestFocusUntilGranted(requester) { screen.granted }
+    }
+    return onFocusChanged { if (it.hasFocus) screen.granted = true }.focusRequester(requester)
 }
+
+/**
+ * Pide el foco hasta que llega, durante un instante. Al abrir la app, Android da su
+ * foco inicial (al menú lateral) cuando la ventana gana el foco, después de la
+ * primera composición: una sola petición se perdía. [granted] lo confirma quien
+ * observa el foco de verdad, no el que la petición no lance excepción.
+ */
+internal suspend fun requestFocusUntilGranted(requester: FocusRequester, granted: () -> Boolean) {
+    repeat(FOCUS_ATTEMPTS) {
+        if (granted()) return
+        // El destino puede ser un ítem perezoso: se espera a que esté compuesto y medido.
+        withFrameNanos { }
+        runCatching { requester.requestFocus() }
+        delay(FOCUS_RETRY_MS)
+    }
+}
+
+private const val FOCUS_ATTEMPTS = 20
+private const val FOCUS_RETRY_MS = 60L
+
+/**
+ * Para lo que se abre con una pulsación larga de OK (los menús contextuales).
+ * Al aparecer, el botón del mando sigue pulsado: llegan más repeticiones y, al
+ * soltarlo, un KEY_UP que tv-material convierte en clic del botón que acaba de
+ * recibir el foco. El menú se cerraba solo y elegía la primera opción.
+ * Hasta una pulsación nueva (KEY_DOWN sin repetición) se descartan los eventos de OK.
+ */
+@Composable
+internal fun Modifier.ignoreHeldSelectKey(): Modifier {
+    val armed = remember { booleanArrayOf(false) }
+    return onPreviewKeyEvent { event ->
+        if (event.key !in SelectKeys) return@onPreviewKeyEvent false
+        if (!armed[0] && event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) armed[0] = true
+        !armed[0]
+    }
+}
+
+private val SelectKeys = setOf(Key.DirectionCenter, Key.Enter, Key.NumPadEnter)
 
 /* Guía de diseño de TV: márgenes de overscan de 48 dp en horizontal y 27 dp en vertical. */
 internal val TvHorizontalMargin = 48.dp
@@ -114,10 +196,13 @@ internal fun TvFocusSurface(
     modifier: Modifier = Modifier,
     shape: RoundedCornerShape = TvCardShape,
     containerColor: Color = MaterialTheme.colorScheme.surface,
+    /** Pulsación larga del botón central del mando: el menú contextual de Google TV. */
+    onLongClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     Surface(
         onClick = onClick,
+        onLongClick = onLongClick,
         shape = ClickableSurfaceDefaults.shape(shape = shape),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = containerColor,
@@ -244,13 +329,20 @@ internal fun TvItemCard(
     progress: Float? = null,
     /** Posición en un ranking ("Tendencias"); se pinta grande sobre la imagen. */
     rank: Int? = null,
+    /** Sin él, el menú general de la tarjeta ("Mi lista", ficha); ver [itemMenuLongClick]. */
+    onLongClick: (() -> Unit)? = null,
 ) {
     val live = item.live
     val bar = progress ?: item.progress
+    val longClick = onLongClick ?: itemMenuLongClick(item)
     Column(modifier.width(layout.tvCardWidth())) {
         if (live == null) {
             val context = LocalContext.current
-            TvFocusSurface(onClick = onClick, modifier = Modifier.fillMaxWidth().aspectRatio(layout.aspectRatio)) {
+            TvFocusSurface(
+                onClick = onClick,
+                modifier = Modifier.fillMaxWidth().aspectRatio(layout.aspectRatio),
+                onLongClick = longClick,
+            ) {
                 TvArtwork(item.imageFor(layout, size), Modifier.fillMaxSize())
                 rank?.let { TvRankBadge(it, Modifier.align(Alignment.BottomStart)) }
                 bar?.let { TvProgressStrip(it, Modifier.align(Alignment.BottomCenter)) }
@@ -437,7 +529,7 @@ internal fun <T> TvRow(
             TvSectionTitle(title)
             Spacer(Modifier.height(12.dp))
         }
-        LazyRow(
+        TvLazyRow(
             contentPadding = TvRowPadding,
             horizontalArrangement = Arrangement.spacedBy(20.dp),
             modifier = rowModifier.focusRestorer(),
@@ -533,25 +625,30 @@ internal fun TvItemGrid(
     isLoadingMore: Boolean = false,
     onLoadMore: () -> Unit = {},
     focusFirstItem: Boolean = true,
+    gridState: LazyGridState = rememberLazyGridState(),
+    /** Para seguir el foco de cada tarjeta (ver [TvMyListScreen]). */
+    itemModifier: (index: Int, item: CatalogItem) -> Modifier = { _, _ -> Modifier },
 ) {
     val gridLayout = layout.gridLayout
-    val gridState = rememberLazyGridState()
     LoadMoreOnGridScrollEnd(gridState, threshold = 6, enabled = hasMore, loadMore = onLoadMore)
-    LazyVerticalGrid(
+    // La fila enfocada sube hasta arriba, con aire para la tarjeta ampliada (ver TvScrolling).
+    ProvideTvVerticalScroll(top = TvFocusScaleRoom) { LazyVerticalGrid(
         state = gridState,
         columns = GridCells.Adaptive(minSize = gridLayout.tvCardWidth()),
         contentPadding = PaddingValues(
             start = TvHorizontalMargin,
             end = TvHorizontalMargin,
+            top = TvFocusScaleRoom,
             bottom = TvVerticalMargin,
         ),
         horizontalArrangement = Arrangement.spacedBy(20.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp),
         modifier = Modifier
             .fillMaxSize()
+            .tvTopFade(TvFocusScaleRoom)
             .focusRestorer(),
     ) {
-        itemsIndexed(items, key = { _, item -> item.id }) { index, item ->
+        itemsIndexed(items, key = { _, item -> item.id }, contentType = { _, _ -> "card" }) { index, item ->
             TvItemCard(
                 item = item,
                 layout = gridLayout,
@@ -559,7 +656,8 @@ internal fun TvItemGrid(
                 onClick = { onOpen(item) },
                 progress = progressById(item),
                 rank = (index + 1).takeIf { gridLayout == RowLayout.RANKED },
-                modifier = if (index == 0 && focusFirstItem) Modifier.initialFocus() else Modifier,
+                modifier = (if (index == 0 && focusFirstItem) Modifier.initialFocus() else Modifier)
+                    .then(itemModifier(index, item)),
             )
         }
         if (hasMore) {
@@ -578,5 +676,19 @@ internal fun TvItemGrid(
                 }
             }
         }
+    } }
+}
+
+/** Botón de "Mi lista" de las fichas, como en el móvil: "+ Mi lista" o "✓ En Mi lista". */
+@Composable
+internal fun TvFavoriteButton(favorite: FavoriteToggle, modifier: Modifier = Modifier) {
+    Button(onClick = favorite.toggle, modifier = modifier) {
+        Icon(
+            if (favorite.isFavorite) Icons.Filled.Check else Icons.Filled.Add,
+            contentDescription = null,
+            modifier = Modifier.size(20.dp),
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(if (favorite.isFavorite) R.string.favorites_in_list else R.string.favorites_title))
     }
 }

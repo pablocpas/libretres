@@ -6,6 +6,7 @@
     <string name="tab_live">Directos</string>
     <string name="tab_search">Buscar</string>
     <string name="tab_explore">Explorar</string>
+    <string name="tab_my_list">Mi lista</string>
 
     <string name="search_hint">Series, programas, películas…</string>
     <string name="search_clear">Borrar</string>
@@ -147,6 +148,7 @@
     <string name="programming_date_yesterday">Ayer</string>
     <string name="programming_date_tomorrow">Mañana</string>
 
+    <string name="deeplink_opening">Abriendo enlace…</string>
     <string name="deeplink_not_found">No se ha podido abrir este enlace de atresplayer</string>
     <string name="player_error_connect">No se pudo iniciar el reproductor</string>
     <string name="player_error_nothing">No hay nada en reproducción</string>
@@ -155,4 +157,23 @@
     <string name="player_error_geo">Este contenido no está disponible en tu ubicación</string>
     <string name="player_error_paid">Este contenido requiere atresplayer Premium</string>
     <string name="player_error_generic">No se pudo reproducir el contenido</string>
+
+    <!-- Seguir viendo y Mi lista -->
+    <string name="action_go_to">Ir a %1$s</string>
+    <string name="continue_more_options">Más opciones</string>
+    <string name="continue_open_details">Ver ficha</string>
+    <string name="continue_remove">Quitar de Seguir viendo</string>
+    <string name="continue_removed">«%1$s» quitado de Seguir viendo</string>
+    <string name="action_undo">Deshacer</string>
+    <string name="favorites_title">Mi lista</string>
+    <string name="favorites_add">Añadir a Mi lista</string>
+    <string name="favorites_remove">Quitar de Mi lista</string>
+    <string name="favorites_in_list">En Mi lista</string>
+    <string name="favorites_removed">«%1$s» quitado de Mi lista</string>
+    <string name="favorites_empty">Aún no has guardado nada. Añade series, programas y películas con «+» desde su ficha.</string>
+    <string name="favorites_empty_tv">Aún no has guardado nada. Añade series, programas y películas desde su ficha o manteniendo pulsado OK sobre una tarjeta.</string>
+    <plurals name="continue_remaining_minutes">
+        <item quantity="one">Queda %d min</item>
+        <item quantity="other">Quedan %d min</item>
+    </plurals>
 </resources>

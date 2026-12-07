@@ -40,6 +40,9 @@ fun UiMessage.text(context: Context): String = when (this) {
     is UiMessage.Text -> text
     is UiMessage.StartsAt -> context.getString(R.string.blocked_starts_at, schedule)
     UiMessage.LinkNotFound -> context.getString(R.string.deeplink_not_found)
+    is UiMessage.RemovedFromHistory -> context.getString(R.string.continue_removed, entry.item.title)
+    is UiMessage.RemovedFromMyList -> context.getString(R.string.favorites_removed, entry.item.title)
+    UiMessage.OpeningLink -> context.getString(R.string.deeplink_opening)
 }
 
 /** "Hoy · 16:10", "Mañana · 16:10" o "15/09 · 16:10", según el reloj. */

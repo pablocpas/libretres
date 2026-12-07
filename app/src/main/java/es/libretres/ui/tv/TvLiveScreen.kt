@@ -30,6 +30,15 @@ import es.libretres.domain.RowSize
 import es.libretres.ui.mobile.colorFromHex
 import es.libretres.ui.rememberLiveScreen
 import es.libretres.ui.text
+import es.libretres.ui.RootReselectionEffect
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.lazy.rememberLazyListState
 
 /** Directos en TV: fila de canales con lo que se está emitiendo y acceso a su parrilla. */
 @Composable
@@ -38,10 +47,22 @@ fun TvLiveScreen(
     onPlay: (CatalogItem) -> Unit,
     onOpenProgramming: (channelId: String, title: String) -> Unit,
     onError: (String) -> Unit,
+    reselectRequest: Int = 0,
 ) {
     val screen = rememberLiveScreen(repository, onError)
     val state = screen.state
     val context = LocalContext.current
+    val listState = rememberLazyListState()
+    // Repetir Directos vuelve arriba y al primer canal.
+    val firstChannel = remember { FocusRequester() }
+    var firstChannelFocused by remember { mutableStateOf(false) }
+    RootReselectionEffect(reselectRequest) {
+        listState.scrollToItem(0)
+        if (state.items.isNotEmpty()) {
+            firstChannelFocused = false
+            requestFocusUntilGranted(firstChannel) { firstChannelFocused }
+        }
+    }
 
     Column(Modifier.fillMaxSize()) {
         TvScreenTitle(stringResource(R.string.tab_live))
@@ -51,10 +72,11 @@ fun TvLiveScreen(
                 state.error?.text(context) ?: stringResource(R.string.state_empty_module),
                 screen.viewModel::retry,
             )
-            else -> LazyColumn(
+            else -> ProvideTvVerticalScroll { LazyColumn(
+                state = listState,
                 contentPadding = PaddingValues(bottom = TvVerticalMargin),
                 verticalArrangement = Arrangement.spacedBy(TvRowGap),
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().tvTopFade(),
             ) {
                 item(key = "channels") {
                     TvRow(
@@ -74,7 +96,14 @@ fun TvLiveScreen(
                             layout = RowLayout.LANDSCAPE,
                             size = RowSize.L,
                             onClick = { onPlay(item) },
-                            modifier = if (index == 0) Modifier.initialFocus() else Modifier,
+                            modifier = if (index == 0) {
+                                Modifier
+                                    .initialFocus()
+                                    .focusRequester(firstChannel)
+                                    .onFocusChanged { if (it.hasFocus) firstChannelFocused = true }
+                            } else {
+                                Modifier
+                            },
                         )
                     }
                 }
@@ -128,6 +157,6 @@ fun TvLiveScreen(
                     }
                 }
             }
-        }
+        } }
     }
 }

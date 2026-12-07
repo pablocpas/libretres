@@ -50,6 +50,10 @@ import es.libretres.ui.programTabs
 import es.libretres.ui.rememberProgramScreen
 import es.libretres.ui.text
 import es.libretres.ui.videos
+import es.libretres.ui.rememberFavoriteToggle
+import es.libretres.ui.favoriteItem
+import es.libretres.ui.FavoriteToggle
+import es.libretres.data.Favorites
 
 /**
  * Ficha de formato: cabecera con imagen, botón grande (Reproducir, Continuar o
@@ -67,8 +71,10 @@ fun ProgramScreen(
     onShare: (String, String) -> Unit,
     onError: (String) -> Unit,
     onOpenTag: (ExploreEntry) -> Unit,
+    favorites: Favorites? = null,
 ) {
     val screen = rememberProgramScreen(repository, history, item, onError)
+    val favorite = favorites?.let { rememberFavoriteToggle(it, screen.state.favoriteItem(item)) }
     ProgramContent(
         state = screen.state,
         entriesById = screen.entriesById,
@@ -83,6 +89,7 @@ fun ProgramScreen(
         onRetrySection = screen.viewModel::retrySection,
         onOpenTag = onOpenTag,
         channel = screen.state.channel,
+        favorite = favorite,
     )
 }
 
@@ -101,6 +108,7 @@ internal fun ProgramContent(
     onRetrySection: (HomeRow) -> Unit,
     onOpenTag: (ExploreEntry) -> Unit,
     channel: Channel? = null,
+    favorite: FavoriteToggle? = null,
 ) {
     val detail = state.detail
     val context = LocalContext.current
@@ -139,7 +147,15 @@ internal fun ProgramContent(
                 claim = detail?.claim,
                 synopsis = detail?.description?.let(::AnnotatedString),
                 progress = (suggestion as? PlaySuggestion.Continue)?.entry?.progress,
-                actions = suggestion?.let { target -> { PrimaryPlayButton(target, onPlay) } },
+                actions = when {
+                    suggestion != null -> {
+                        { PrimaryPlayButton(suggestion, onPlay, favorite) }
+                    }
+                    favorite != null -> {
+                        { FavoriteButton(favorite) }
+                    }
+                    else -> null
+                },
             )
         },
         tabs = if (tabs.size > 1) {
@@ -242,7 +258,7 @@ private fun FormatDetail.metaLine(durationMs: Long? = null): String? = listOfNot
 
 /** Botón grande de la ficha de formato, con "desde el inicio" si se está a medias. */
 @Composable
-internal fun PrimaryPlayButton(suggestion: PlaySuggestion, onPlay: (CatalogItem, Boolean) -> Unit) {
+internal fun PrimaryPlayButton(suggestion: PlaySuggestion, onPlay: (CatalogItem, Boolean) -> Unit, favorite: FavoriteToggle? = null) {
     val label = when (suggestion) {
         is PlaySuggestion.Continue -> stringResource(R.string.program_continue_episode, suggestion.item.title)
         is PlaySuggestion.Next -> stringResource(R.string.program_next_episode, suggestion.item.title)
@@ -255,6 +271,7 @@ internal fun PrimaryPlayButton(suggestion: PlaySuggestion, onPlay: (CatalogItem,
         secondary = listOfNotNull(
             SecondaryAction(Icons.Filled.Refresh, restart) { onPlay(suggestion.item, true) }
                 .takeIf { suggestion is PlaySuggestion.Continue },
+            favorite?.asSecondaryAction(),
         ),
     )
 }

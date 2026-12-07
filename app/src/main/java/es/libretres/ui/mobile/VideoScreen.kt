@@ -43,6 +43,9 @@ import es.libretres.ui.programTitle
 import es.libretres.ui.rememberVideoScreen
 import es.libretres.ui.text
 import es.libretres.ui.videoTabs
+import es.libretres.ui.rememberFavoriteToggle
+import es.libretres.ui.FavoriteToggle
+import es.libretres.data.Favorites
 
 /** Ficha de un vídeo, clip o grabación: cabecera, pestañas y contenido relacionado. */
 @Composable
@@ -58,8 +61,10 @@ fun VideoScreen(
     onShare: (String, String) -> Unit,
     onError: (String) -> Unit,
     onOpenTag: (ExploreEntry) -> Unit = {},
+    favorites: Favorites? = null,
 ) {
     val screen = rememberVideoScreen(repository, history, item, onError)
+    val favorite = favorites?.let { rememberFavoriteToggle(it, screen.state.item) }
     VideoContent(
         state = screen.state,
         resume = screen.resume,
@@ -73,6 +78,7 @@ fun VideoScreen(
         onOpenTag = onOpenTag,
         onLoadMoreChapters = screen.viewModel::loadMoreChapters,
         onRetryChapters = screen.viewModel::retryChapters,
+        favorite = favorite,
     )
 }
 
@@ -90,6 +96,7 @@ internal fun VideoContent(
     onOpenTag: (ExploreEntry) -> Unit = {},
     onLoadMoreChapters: () -> Unit = {},
     onRetryChapters: () -> Unit = {},
+    favorite: FavoriteToggle? = null,
 ) {
     val item = state.item
     val context = LocalContext.current
@@ -121,7 +128,7 @@ internal fun VideoContent(
                 notice = stringResource(R.string.blocked_login).takeIf { item.requiresAccount && !signedIn },
                 synopsis = state.facts.description?.let(::AnnotatedString),
                 progress = resume?.progress,
-                actions = { VideoPlayButton(item, resume, onPlay, onOpenItem) },
+                actions = { VideoPlayButton(item, resume, onPlay, onOpenItem, favorite) },
             )
         },
         tabs = if (tabs.size > 1) {
@@ -232,6 +239,7 @@ private fun VideoPlayButton(
     resume: WatchEntry?,
     onPlay: (CatalogItem, Boolean, Boolean) -> Unit,
     onOpenItem: (CatalogItem) -> Unit,
+    favorite: FavoriteToggle?,
 ) {
     val label = stringResource(
         when {
@@ -252,6 +260,7 @@ private fun VideoPlayButton(
             SecondaryAction(Icons.Filled.Refresh, startOver) { onPlay(item, false, true) }
                 .takeIf { item.live?.let { !it.isRecording } == true },
             program?.let { SecondaryAction(Icons.AutoMirrored.Filled.List, openProgram) { onOpenItem(it) } },
+            favorite?.asSecondaryAction(),
         ),
     )
 }

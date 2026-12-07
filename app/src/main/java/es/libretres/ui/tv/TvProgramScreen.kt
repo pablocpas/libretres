@@ -58,6 +58,10 @@ import es.libretres.ui.mobile.progressFor
 import es.libretres.ui.rememberProgramScreen
 import es.libretres.ui.text
 import es.libretres.ui.videos
+import es.libretres.ui.rememberFavoriteToggle
+import es.libretres.ui.favoriteItem
+import es.libretres.ui.FavoriteToggle
+import es.libretres.data.Favorites
 
 /** Ficha de formato en TV: fondo a sangre con degradado, sinopsis, temporadas y episodios enfocables. */
 @Composable
@@ -69,9 +73,11 @@ fun TvProgramScreen(
     onOpenItem: (CatalogItem) -> Unit,
     onOpenTag: (ExploreEntry) -> Unit,
     onError: (String) -> Unit,
+    favorites: Favorites? = null,
 ) {
     val screen = rememberProgramScreen(repository, history, item, onError)
     val state = screen.state
+    val favorite = favorites?.let { rememberFavoriteToggle(it, state.favoriteItem(item)) }
     val context = LocalContext.current
     val background = MaterialTheme.colorScheme.background
 
@@ -116,6 +122,7 @@ fun TvProgramScreen(
                     detail = state.detail,
                     suggestion = screen.suggestion,
                     onPlay = { target, restart -> onPlay(target, restart, false) },
+                    favorite = favorite,
                 )
             }
             state.detail?.takeIf { it.seasons.size > 1 && !it.monoChapter }?.seasons?.let { seasons ->
@@ -311,6 +318,7 @@ private fun TvProgramHeader(
     detail: FormatDetail?,
     suggestion: PlaySuggestion?,
     onPlay: (CatalogItem, Boolean) -> Unit,
+    favorite: FavoriteToggle? = null,
 ) {
     Column(
         Modifier
@@ -357,6 +365,11 @@ private fun TvProgramHeader(
             )
         }
         Spacer(Modifier.height(16.dp))
+        if (suggestion == null && favorite != null) {
+            // Sin nada que reproducir, "Mi lista" va sola y se lleva el foco.
+            TvFavoriteButton(favorite, Modifier.initialFocus())
+            Spacer(Modifier.height(16.dp))
+        }
         suggestion?.let { target ->
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Button(
@@ -378,6 +391,7 @@ private fun TvProgramHeader(
                         Text(stringResource(R.string.action_restart))
                     }
                 }
+                favorite?.let { TvFavoriteButton(it) }
             }
             Spacer(Modifier.height(16.dp))
         }

@@ -241,4 +241,50 @@ class NavigationViewModelTest {
         val second = navigation.storeOwner("HOME/0")
         assertNotSame("pop libera el ViewModelStore de la entrada", first, second)
     }
+
+    @Test
+    fun `solo repetir una sección pide su acción y cada sección lleva su cuenta`() {
+        assertEquals(0, state.rootRequests.getValue(Tab.HOME))
+        navigation.selectTab(Tab.HOME)
+        assertEquals(1, state.rootRequests.getValue(Tab.HOME))
+        navigation.selectTab(Tab.SEARCH)
+        assertEquals(0, state.rootRequests.getValue(Tab.SEARCH))
+        navigation.selectTab(Tab.SEARCH)
+        assertEquals(1, state.rootRequests.getValue(Tab.SEARCH))
+        navigation.selectTab(Tab.HOME)
+        assertEquals(1, state.rootRequests.getValue(Tab.HOME))
+    }
+
+    @Test
+    fun `las peticiones sobreviven a la recreación y no se repiten al volver`() {
+        val saved = SavedStateHandle()
+        NavigationViewModel(saved).selectTab(Tab.HOME)
+        val restored = NavigationViewModel(saved)
+        assertEquals(1, restored.state.value.rootRequests.getValue(Tab.HOME))
+        restored.selectTab(Tab.MY_LIST)
+        restored.selectTab(Tab.HOME)
+        assertEquals(1, restored.state.value.rootRequests.getValue(Tab.HOME))
+    }
+
+    @Test
+    fun `un enlace externo cambia de generación y la ficha nueva no hereda la clave de la anterior`() {
+        navigation.push(sampleModule)
+        val before = state.currentKey
+        navigation.openDeepLink(samplePortada)
+        assertEquals(1, state.generation)
+        assertFalse(before == state.currentKey)
+        assertEquals(1, NavigationViewModel(SavedStateHandle().also { handle ->
+            NavigationViewModel(handle).openDeepLink(samplePortada)
+        }).state.value.generation)
+    }
+
+    @Test
+    fun `descartar un mensaje concreto respeta uno más nuevo`() {
+        navigation.show(UiMessage.OpeningLink)
+        navigation.show(UiMessage.LinkNotFound)
+        navigation.dismissMessage(UiMessage.OpeningLink)
+        assertEquals(UiMessage.LinkNotFound, state.message)
+        navigation.dismissMessage(UiMessage.LinkNotFound)
+        assertNull(state.message)
+    }
 }

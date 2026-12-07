@@ -49,6 +49,13 @@ import es.libretres.ui.toItem
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import es.libretres.ui.UiMessage
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.runtime.remember
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.foundation.focusGroup
 
 /**
  * Raíz de TV según las guías de Compose for TV: `NavigationDrawer` en el borde
@@ -66,10 +73,12 @@ fun TvApp(container: AppContainer, incomingLinks: Flow<String> = emptyFlow()) {
     BackHandler(enabled = nav.canGoBack, onBack = { navigation.back() })
 
     val message = nav.message?.text(context)
-    if (message != null) {
-        LaunchedEffect(message) {
+    val pending = nav.message
+    if (pending != null && pending != UiMessage.OpeningLink) {
+        // "Abriendo enlace…" se queda hasta que el enlace se resuelve.
+        LaunchedEffect(pending) {
             delay(MESSAGE_VISIBLE_MS)
-            navigation.dismissMessage()
+            navigation.dismissMessage(pending)
         }
     }
 
@@ -79,30 +88,32 @@ fun TvApp(container: AppContainer, incomingLinks: Flow<String> = emptyFlow()) {
 
     val session by container.session.state.collectAsStateWithLifecycle()
     val nowMillis = rememberNowMillis()
-    CompositionLocalProvider(LocalNowMillis provides nowMillis) {
+    CompositionLocalProvider(LocalNowMillis provides nowMillis) { ProvideTvItemMenu(
+        favorites = container.favorites,
+        onOpenDetails = actions.openItem,
+        onRemove = actions.removeFromMyList,
+    ) {
         NavigationDrawer(
             drawerContent = {
+                // Al entrar en el menú desde el contenido, el foco va a la sección activa,
+                // no a la entrada que geométricamente quede más cerca.
+                val selectedEntry = remember { FocusRequester() }
                 Column(
                     modifier = Modifier
                         .fillMaxHeight()
                         .background(MaterialTheme.colorScheme.surface)
-                        .padding(12.dp),
+                        .padding(12.dp)
+                        .focusProperties { onEnter = { selectedEntry.requestFocus() } }
+                        .focusGroup(),
                 ) {
                     Spacer(Modifier.height(TvVerticalMargin))
-                    DrawerEntry(Icons.Filled.Home, stringResource(R.string.tab_home), nav.global == null && nav.tab == Tab.HOME) {
-                        navigation.selectTab(Tab.HOME)
+                    TAB_ENTRIES.forEach { (tab, icon, label) ->
+                        DrawerEntry(icon, stringResource(label), nav.global == null && nav.tab == tab, selectedEntry) {
+                            navigation.selectTab(tab)
+                        }
                     }
-                    DrawerEntry(Icons.Filled.PlayArrow, stringResource(R.string.tab_live), nav.global == null && nav.tab == Tab.LIVE) {
-                        navigation.selectTab(Tab.LIVE)
-                    }
-                    DrawerEntry(Icons.Filled.Search, stringResource(R.string.tab_search), nav.global == null && nav.tab == Tab.SEARCH) {
-                        navigation.selectTab(Tab.SEARCH)
-                    }
-                    DrawerEntry(Icons.AutoMirrored.Filled.List, stringResource(R.string.tab_explore), nav.global == null && nav.tab == Tab.EXPLORE) {
-                        navigation.selectTab(Tab.EXPLORE)
-                    }
-                    DrawerEntry(Icons.Filled.Settings, stringResource(R.string.settings_title), nav.global == GlobalDestination.Settings) {
-                        actions.openSettings()
+                    DrawerEntry(Icons.Filled.Settings, stringResource(R.string.settings_title), nav.global == GlobalDestination.Settings, selectedEntry) {
+                        if (nav.global != GlobalDestination.Settings) actions.openSettings()
                     }
                 }
             },
@@ -112,7 +123,8 @@ fun TvApp(container: AppContainer, incomingLinks: Flow<String> = emptyFlow()) {
         ) {
             Box(Modifier.fillMaxSize()) {
                 DestinationHost(nav, navigation) { current ->
-                    when (current) {
+                    // Un foco inicial por pantalla: al volver a ella, la lista no se lo quita al usuario.
+                    ProvideScreenInitialFocus { when (current) {
                         is Destination.Portada -> TvPortadaScreen(
                             repository = repository,
                             history = container.watchHistory,
@@ -142,6 +154,7 @@ fun TvApp(container: AppContainer, incomingLinks: Flow<String> = emptyFlow()) {
                             onOpenItem = actions.openItem,
                             onOpenTag = { tag -> actions.openItem(tag.toItem()) },
                             onError = actions.showMessage,
+                            favorites = container.favorites,
                         )
                         is Destination.Video -> TvVideoScreen(
                             repository = repository,
@@ -152,6 +165,7 @@ fun TvApp(container: AppContainer, incomingLinks: Flow<String> = emptyFlow()) {
                             onPlay = { item, restart, startOver -> actions.play(item, restart = restart, startOver = startOver) },
                             onOpenItem = actions.openItem,
                             onError = actions.showMessage,
+                            favorites = container.favorites,
                         )
                         is Destination.Programming -> TvProgrammingScreen(
                             repository = repository,
@@ -174,14 +188,24 @@ fun TvApp(container: AppContainer, incomingLinks: Flow<String> = emptyFlow()) {
                                 onOpenRow = actions.openRow,
                                 onOpenLive = actions.openLive,
                                 onError = actions.showMessage,
+                                onResume = actions.playItem,
+                                onRestart = actions.restartItem,
+                                onRemoveFromHistory = actions.removeFromHistory,
+                                reselectRequest = nav.rootRequests.getValue(Tab.HOME),
                             )
                             Tab.LIVE -> TvLiveScreen(
                                 repository = repository,
                                 onPlay = actions.playItem,
                                 onOpenProgramming = actions.openProgramming,
                                 onError = actions.showMessage,
+                                reselectRequest = nav.rootRequests.getValue(Tab.LIVE),
                             )
-                            Tab.SEARCH -> TvSearchScreen(repository, actions.openItem, actions.showMessage)
+                            Tab.SEARCH -> TvSearchScreen(
+                                repository = repository,
+                                onOpenItem = actions.openItem,
+                                onError = actions.showMessage,
+                                reselectRequest = nav.rootRequests.getValue(Tab.SEARCH),
+                            )
                             Tab.EXPLORE -> TvExploreScreen(
                                 repository = repository,
                                 onOpenEntry = { entry ->
@@ -191,21 +215,34 @@ fun TvApp(container: AppContainer, incomingLinks: Flow<String> = emptyFlow()) {
                                         actions.open(entry.toItem())
                                     }
                                 },
+                                reselectRequest = nav.rootRequests.getValue(Tab.EXPLORE),
+                            )
+                            Tab.MY_LIST -> TvMyListScreen(
+                                favorites = container.favorites,
+                                onOpenItem = actions.openItem,
+                                reselectRequest = nav.rootRequests.getValue(Tab.MY_LIST),
                             )
                         }
-                    }
+                    } }
                 }
                 if (message != null) TvMessage(message)
             }
         }
-    }
+    } }
 }
 
 @Composable
-private fun NavigationDrawerScope.DrawerEntry(icon: ImageVector, label: String, selected: Boolean, onClick: () -> Unit) {
+private fun NavigationDrawerScope.DrawerEntry(
+    icon: ImageVector,
+    label: String,
+    selected: Boolean,
+    selectedFocus: FocusRequester,
+    onClick: () -> Unit,
+) {
     NavigationDrawerItem(
         selected = selected,
         onClick = onClick,
+        modifier = if (selected) Modifier.focusRequester(selectedFocus) else Modifier,
         leadingContent = { Icon(icon, contentDescription = null) },
     ) {
         Text(label, fontWeight = FontWeight.SemiBold)
@@ -213,3 +250,11 @@ private fun NavigationDrawerScope.DrawerEntry(icon: ImageVector, label: String, 
 }
 
 private const val MESSAGE_VISIBLE_MS = 4_000L
+
+private val TAB_ENTRIES = listOf(
+    Triple(Tab.HOME, Icons.Filled.Home, R.string.tab_home),
+    Triple(Tab.LIVE, Icons.Filled.PlayArrow, R.string.tab_live),
+    Triple(Tab.SEARCH, Icons.Filled.Search, R.string.tab_search),
+    Triple(Tab.EXPLORE, Icons.AutoMirrored.Filled.List, R.string.tab_explore),
+    Triple(Tab.MY_LIST, Icons.Filled.Star, R.string.tab_my_list),
+)

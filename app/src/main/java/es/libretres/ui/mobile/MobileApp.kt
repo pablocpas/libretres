@@ -16,6 +16,10 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
+import es.libretres.ui.UiMessage
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
@@ -57,6 +61,7 @@ private val TABS = listOf(
     TabSpec(Tab.LIVE, Icons.Filled.PlayArrow, R.string.tab_live),
     TabSpec(Tab.SEARCH, Icons.Filled.Search, R.string.tab_search),
     TabSpec(Tab.EXPLORE, Icons.AutoMirrored.Filled.List, R.string.tab_explore),
+    TabSpec(Tab.MY_LIST, Icons.Filled.Star, R.string.tab_my_list),
 )
 
 @Composable
@@ -74,11 +79,26 @@ fun MobileApp(
 
     BackHandler(enabled = nav.canGoBack, onBack = { navigation.back() })
 
+    val undoLabel = stringResource(R.string.action_undo)
     nav.message?.let { message ->
         val text = message.text(context)
         LaunchedEffect(message) {
-            snackbarHostState.showSnackbar(text)
-            navigation.dismissMessage()
+            val undo = undoLabel.takeIf { message is UiMessage.RemovedFromHistory || message is UiMessage.RemovedFromMyList }
+            // Con acción ("Deshacer") el aviso dura más: cuatro segundos no dan para pulsarla.
+            val duration = when {
+                message == UiMessage.OpeningLink -> SnackbarDuration.Indefinite
+                undo != null -> SnackbarDuration.Long
+                else -> SnackbarDuration.Short
+            }
+            val result = snackbarHostState.showSnackbar(text, actionLabel = undo, duration = duration)
+            if (result == SnackbarResult.ActionPerformed) {
+                when (message) {
+                    is UiMessage.RemovedFromHistory -> actions.undoRemoveFromHistory(message)
+                    is UiMessage.RemovedFromMyList -> actions.undoRemoveFromMyList(message)
+                    else -> Unit
+                }
+            }
+            navigation.dismissMessage(message)
         }
     }
 
@@ -144,6 +164,7 @@ fun MobileApp(
                                 onShare = context::shareLink,
                                 onError = actions.showMessage,
                                 onOpenTag = { tag -> actions.openItem(tag.toItem()) },
+                                favorites = container.favorites,
                             )
                             is Destination.Video -> VideoScreen(
                                 repository = repository,
@@ -156,6 +177,7 @@ fun MobileApp(
                                 onOpenItem = actions.openItem,
                                 onShare = context::shareLink,
                                 onError = actions.showMessage,
+                                favorites = container.favorites,
                             )
                             is Destination.Programming -> ProgrammingScreen(
                                 repository = repository,
@@ -211,6 +233,9 @@ private fun TabRoot(
             onOpenLive = actions.openLive,
             onError = actions.showMessage,
             reselectRequest = rootRequests.getValue(Tab.HOME),
+            onResume = actions.playItem,
+            onRestart = actions.restartItem,
+            onRemoveFromHistory = actions.removeFromHistory,
         )
         Tab.LIVE -> LiveScreen(
             repository = container.catalogRepository,
@@ -237,6 +262,12 @@ private fun TabRoot(
                 }
             },
             reselectRequest = rootRequests.getValue(Tab.EXPLORE),
+        )
+        Tab.MY_LIST -> MyListScreen(
+            favorites = container.favorites,
+            onOpenItem = actions.openItem,
+            onRemove = actions.removeFromMyList,
+            reselectRequest = rootRequests.getValue(Tab.MY_LIST),
         )
     }
 }

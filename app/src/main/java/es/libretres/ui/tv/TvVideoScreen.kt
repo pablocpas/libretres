@@ -43,6 +43,8 @@ import es.libretres.ui.otherVideos
 import es.libretres.ui.programTitle
 import es.libretres.ui.rememberVideoScreen
 import es.libretres.ui.text
+import es.libretres.ui.rememberFavoriteToggle
+import es.libretres.data.Favorites
 
 /** Ficha de vídeo en TV: fondo a sangre con degradado, botones grandes, capítulos y contenido relacionado. */
 @Composable
@@ -55,9 +57,11 @@ fun TvVideoScreen(
     onOpenItem: (CatalogItem) -> Unit,
     onOpenTag: (ExploreEntry) -> Unit = {},
     onError: (String) -> Unit,
+    favorites: Favorites? = null,
 ) {
     val screen = rememberVideoScreen(repository, history, item, onError)
     val state = screen.state
+    val favorite = favorites?.let { rememberFavoriteToggle(it, state.item) }
     val context = LocalContext.current
     val background = MaterialTheme.colorScheme.background
 
@@ -179,6 +183,7 @@ fun TvVideoScreen(
                                 selected = false,
                             ) { onOpenItem(program) }
                         }
+                        favorite?.let { TvFavoriteButton(it) }
                     }
                 }
             }

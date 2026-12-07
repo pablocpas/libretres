@@ -75,6 +75,23 @@ class CatalogActions(
 
     val playItem: (CatalogItem) -> Unit = { play(it) }
 
+    /** Desde el principio, sin la posición guardada (menú de "Seguir viendo"). */
+    val restartItem: (CatalogItem) -> Unit = { play(it, restart = true) }
+
+    /** Quita un item de "Seguir viendo" (la portada lo refleja al momento) y ofrece deshacerlo. */
+    val removeFromHistory: (CatalogItem) -> Unit = { item ->
+        container.watchHistory.remove(item.key)?.let { navigation.show(UiMessage.RemovedFromHistory(it)) }
+    }
+
+    fun undoRemoveFromHistory(message: UiMessage.RemovedFromHistory) = container.watchHistory.restore(message.entry)
+
+    /** Quita un título de "Mi lista" y ofrece deshacerlo. */
+    val removeFromMyList: (CatalogItem) -> Unit = { item ->
+        container.favorites.remove(item.key)?.let { navigation.show(UiMessage.RemovedFromMyList(it)) }
+    }
+
+    fun undoRemoveFromMyList(message: UiMessage.RemovedFromMyList) = container.favorites.restore(message.entry)
+
     /** Programas y vídeos abren su ficha; directos se reproducen al momento. */
     val openItem: (CatalogItem) -> Unit = { item -> open(item) }
 
@@ -122,17 +139,23 @@ class CatalogActions(
      * reproducen al momento y el resto construye una pila sintética `Inicio -> destino`.
      */
     suspend fun openIncomingLink(url: String) {
+        // Resolver el enlace necesita red: se avisa en vez de no hacer nada.
+        navigation.show(UiMessage.OpeningLink)
         val item = try {
             container.deepLinkResolver.resolve(url)
         } catch (cancelled: CancellationException) {
+            navigation.dismissMessage(UiMessage.OpeningLink)
             throw cancelled
-        } catch (_: Exception) {
-            null
+        } catch (error: Exception) {
+            // Sin red el enlace no es "inexistente": se dice qué pasó.
+            navigation.show(UiMessage.Error(error.toLoadError()))
+            return
         }
         if (item == null) {
             navigation.show(UiMessage.LinkNotFound)
             return
         }
+        navigation.dismissMessage(UiMessage.OpeningLink)
         when (item.kind) {
             ContentKind.LIVE -> play(item)
             ContentKind.CHANNEL -> openLive(item.id, item.title)

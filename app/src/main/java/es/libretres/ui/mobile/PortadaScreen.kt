@@ -76,6 +76,10 @@ fun PortadaScreen(
     onOpenSettings: (() -> Unit)? = null,
     onError: (String) -> Unit,
     reselectRequest: Int = 0,
+    /** Menú de "Seguir viendo": continuar, desde el inicio y quitar. */
+    onResume: (CatalogItem) -> Unit = onOpenItem,
+    onRestart: (CatalogItem) -> Unit = onResume,
+    onRemoveFromHistory: (CatalogItem) -> Unit = {},
 ) {
     val screen = rememberPortadaScreen(
         repository = repository,
@@ -98,6 +102,9 @@ fun PortadaScreen(
         onRetry = screen.viewModel::refresh,
         onLoadMore = screen.viewModel::loadMore,
         reselectRequest = reselectRequest,
+        onResume = onResume,
+        onRestart = onRestart,
+        onRemoveFromHistory = onRemoveFromHistory,
     )
 }
 
@@ -117,6 +124,9 @@ internal fun PortadaContent(
     onRetry: () -> Unit,
     onLoadMore: () -> Unit = {},
     reselectRequest: Int = 0,
+    onResume: (CatalogItem) -> Unit = onOpenItem,
+    onRestart: (CatalogItem) -> Unit = onResume,
+    onRemoveFromHistory: (CatalogItem) -> Unit = {},
 ) {
     val context = LocalContext.current
     // La portada raíz publica como título el nombre del servicio ("atresplayer");
@@ -194,7 +204,14 @@ internal fun PortadaContent(
                         }
                         if (resumable.isNotEmpty()) {
                             item(key = "continue") {
-                                ContinueWatchingRow(resumable, onOpenItem, Modifier.animateItem())
+                                ContinueWatchingRow(
+                                    entries = resumable,
+                                    onResume = onResume,
+                                    onRestart = onRestart,
+                                    onOpenDetails = onOpenItem,
+                                    onRemove = onRemoveFromHistory,
+                                    modifier = Modifier.animateItem(),
+                                )
                             }
                         }
                         state.sections.forEach { section ->
@@ -382,26 +399,6 @@ private fun SectionBlock(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun ContinueWatchingRow(entries: List<WatchEntry>, onOpenItem: (CatalogItem) -> Unit, modifier: Modifier = Modifier) {
-    SectionRow(
-        title = stringResource(R.string.continue_watching),
-        items = entries,
-        onSeeAll = null,
-        modifier = modifier,
-        topPadding = 0.dp,
-        key = { _, entry -> entry.item.key },
-    ) { _, entry ->
-        ContentCard(
-            item = entry.item,
-            layout = RowLayout.LANDSCAPE,
-            size = RowSize.L,
-            onClick = { onOpenItem(entry.item) },
-            progress = entry.progress,
-        )
     }
 }
 
