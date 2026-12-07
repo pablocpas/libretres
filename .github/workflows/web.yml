@@ -1,0 +1,37 @@
+name: Web
+
+# Cada cambio en web/ se comprueba: tipos (svelte-check), tests (Vitest) y compilación
+# con presupuesto estricto de arranque (vite.config.ts).
+
+on:
+  push:
+    branches: [main]
+    paths: ['web/**', '.github/workflows/web.yml']
+  pull_request:
+    paths: ['web/**', '.github/workflows/web.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Tipos, tests y compilación
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      # Falla si el arranque pasa de su presupuesto de tamaño (vite.config.ts).
+      - run: npm run build

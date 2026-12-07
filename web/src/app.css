@@ -1,0 +1,325 @@
+/*
+ * Tema de LibreTres: el mismo que la app de Android (LibreTresTheme.kt), oscuro y
+ * con naranja de acento. Espaciados y tamaños crecen con la ventana: en el móvil
+ * se parece a la app; en el escritorio, a una app de TV con ratón y teclado.
+ */
+:root {
+  --accent: #ff8a3d;
+  --on-accent: #241206;
+  --accent-soft: rgb(255 138 61 / 0.22);
+  --bg: #090a0f;
+  --text: #f2f2f5;
+  --muted: rgb(242 242 245 / 0.72);
+  --faint: rgb(242 242 245 / 0.45);
+  --surface: #141620;
+  --surface-2: #1c1f2c;
+  --surface-3: #232636;
+  --outline: rgb(242 242 245 / 0.14);
+  --live: #e53935;
+  --scrim: rgb(0 0 0 / 0.55);
+
+  --gutter: max(clamp(16px, 3.6vw, 56px), env(safe-area-inset-left), env(safe-area-inset-right));
+  --row-gap: clamp(12px, 1.1vw, 18px);
+  --section-gap: clamp(24px, 2.6vw, 40px);
+  --radius: 10px;
+  --radius-lg: 14px;
+
+  --landscape-w: clamp(220px, 20vw, 340px);
+  --poster-w: clamp(128px, 11vw, 184px);
+  --square-w: clamp(148px, 13vw, 212px);
+  --mosaic-w: clamp(260px, 28vw, 440px);
+
+  --rail-w: 88px;
+  --bottom-nav-h: 64px;
+
+  --font: 'Roboto Flex', Roboto, system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+
+  color-scheme: dark;
+  accent-color: var(--accent);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  touch-action: manipulation;
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overflow: hidden;
+}
+
+#app {
+  height: 100%;
+}
+
+.boot {
+  position: fixed;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  height: 64px;
+  padding: 0 var(--gutter);
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: white;
+}
+
+@media (min-width: 840px) {
+  .boot {
+    left: var(--rail-w);
+  }
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+img {
+  display: block;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---- Botones ---- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 22px;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 0.95rem;
+  white-space: nowrap;
+  transition: background-color 0.15s, transform 0.1s, filter 0.15s;
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.btn-primary:hover {
+  filter: brightness(1.08);
+}
+
+.btn-tonal {
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+.btn-tonal:hover {
+  background: #2d3144;
+}
+
+.btn-text {
+  color: var(--accent);
+  padding: 0 12px;
+  min-height: 40px;
+}
+
+.btn-text:hover {
+  background: rgb(255 138 61 / 0.12);
+}
+
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  flex: none;
+  transition: background-color 0.15s;
+}
+
+.icon-btn:hover {
+  background: rgb(255 255 255 / 0.08);
+}
+
+.icon-btn.tonal {
+  background: var(--surface-3);
+}
+
+.icon-btn.tonal:hover {
+  background: #2d3144;
+}
+
+/* ---- Chips ---- */
+
+.chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 4px var(--gutter);
+}
+
+.chips::-webkit-scrollbar {
+  display: none;
+}
+
+.chip {
+  flex: none;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 8px;
+  border: 1px solid var(--outline);
+  font-size: 0.9rem;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.chip:hover {
+  background: rgb(255 255 255 / 0.05);
+}
+
+.chip[aria-pressed='true'],
+.chip[aria-checked='true'],
+.chip[aria-selected='true'] {
+  background: var(--surface-3);
+  border-color: transparent;
+  color: var(--text);
+}
+
+/* ---- Títulos ---- */
+
+.section-title {
+  font-size: clamp(1.05rem, 0.95rem + 0.4vw, 1.3rem);
+  font-weight: 600;
+  letter-spacing: 0.005em;
+}
+
+.screen-title {
+  font-size: clamp(1.6rem, 1.3rem + 1vw, 2.2rem);
+  font-weight: 700;
+  padding: 20px var(--gutter) 8px;
+}
+
+/* ---- Rejillas ---- */
+
+.grid {
+  display: grid;
+  gap: 20px var(--row-gap);
+  padding: 8px var(--gutter) 32px;
+}
+
+.grid.landscape {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr));
+}
+
+.grid.poster {
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+}
+
+.grid.square {
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+}
+
+@media (min-width: 900px) {
+  .grid.landscape {
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  }
+
+  .grid.poster {
+    grid-template-columns: repeat(auto-fill, minmax(164px, 1fr));
+  }
+
+  .grid.square {
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  }
+}
+
+/* ---- Pantallas ---- */
+
+.screen {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--surface-3) transparent;
+}
+
+.screen-body {
+  padding-bottom: 40px;
+}
+
+.skeleton {
+  background: linear-gradient(100deg, var(--surface) 30%, var(--surface-2) 50%, var(--surface) 70%);
+  background-size: 300% 100%;
+  animation: shimmer 1.6s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+
+  * {
+    scroll-behavior: auto !important;
+  }
+}
+
+.stale-banner {
+  color: var(--accent);
+  font-size: 0.85rem;
+  font-weight: 500;
+  padding: 8px var(--gutter);
+}

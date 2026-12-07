@@ -1,0 +1,50 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { onRequestGet } from '../functions/atp-proxy/api/[[path]].js';
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe('proxy de la API de atresplayer', () => {
+  it('rechaza peticiones cross-site y rutas fuera de client/v1 y player/v1', async () => {
+    const crossSite = await onRequestGet({
+      request: new Request('https://app.example/atp-proxy/api/client/v1/row/live', {
+        headers: { 'Sec-Fetch-Site': 'cross-site' },
+      }),
+      params: { path: ['client', 'v1', 'row', 'live'] },
+    });
+    expect(crossSite.status).toBe(403);
+
+    const invalid = await onRequestGet({
+      request: new Request('https://app.example/atp-proxy/api/account/v1/login', {
+        headers: { 'Sec-Fetch-Site': 'same-origin' },
+      }),
+      params: { path: ['account', 'v1', 'login'] },
+    });
+    expect(invalid.status).toBe(403);
+  });
+
+  it('reenvía `client/v1/...` con caché y `player/v1/...` siempre sin caché', async () => {
+    const fetchMock = vi.fn(async () => new Response('{"ok":true}', { status: 200, headers: { 'Content-Type': 'application/json' } }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const catalogRes = await onRequestGet({
+      request: new Request('https://app.example/atp-proxy/api/client/v1/row/live', {
+        headers: { 'Sec-Fetch-Site': 'same-origin' },
+      }),
+      params: { path: ['client', 'v1', 'row', 'live'] },
+    });
+    expect(catalogRes.status).toBe(200);
+    expect(catalogRes.headers.get('Cache-Control')).toContain('max-age=60');
+    expect(fetchMock.mock.calls[0][0]).toBe('https://api.atresplayer.com/client/v1/row/live');
+
+    const playerRes = await onRequestGet({
+      request: new Request('https://app.example/atp-proxy/api/player/v1/episode/abc', {
+        headers: { 'Sec-Fetch-Site': 'same-origin' },
+      }),
+      params: { path: ['player', 'v1', 'episode', 'abc'] },
+    });
+    expect(playerRes.status).toBe(200);
+    expect(playerRes.headers.get('Cache-Control')).toBe('no-store');
+  });
+});

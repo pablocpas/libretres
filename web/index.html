@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#090a0f" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="description" content="Cliente libre para el catálogo público de atresplayer: directos, parrilla, series y programas." />
+    <!-- Sin referer hacia terceros: las peticiones no dicen desde dónde se hacen. -->
+    <meta name="referrer" content="no-referrer" />
+    <link rel="manifest" href="./manifest.webmanifest" crossorigin="use-credentials" />
+    <link rel="icon" href="./icons/icon-192.png" type="image/png" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <!-- iPhone y iPad: a pantalla completa desde la pantalla de inicio, con barra de estado opaca. -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <meta name="apple-mobile-web-app-title" content="LibreTres" />
+    <!-- Conexiones abiertas antes de pedir nada: propiedades e imágenes. -->
+    <link rel="preconnect" href="https://properties.atresplayer.com" crossorigin />
+    <link rel="preconnect" href="https://imagenes.atresplayer.com" crossorigin />
+    <title>LibreTres</title>
+  </head>
+  <body>
+    <!-- Lo primero que se pinta, sin esperar al JS; la app lo sustituye al arrancar. -->
+    <div id="app"><div class="boot" aria-hidden="true">LibreTres</div></div>
+    <noscript>LibreTres necesita JavaScript para funcionar.</noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

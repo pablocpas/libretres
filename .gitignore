@@ -37,3 +37,8 @@ keystore.properties
 .kotlin/
 *.hprof
 .DS_Store
+
+# Web (Svelte / Vite / Cloudflare Pages).
+web/node_modules/
+web/dist/
+web/.wrangler/

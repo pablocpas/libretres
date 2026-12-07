@@ -4,10 +4,10 @@
 
 # LibreTres
 
-Cliente libre de **atresplayer** para Android y Android TV. Consulta y reproduce
+Cliente libre de **atresplayer** para Android, Android TV y Web (PWA). Consulta y reproduce
 su catálogo público (series, programas, cine, directos y los últimos 7 días) a
-través de sus interfaces HTTP, con una interfaz propia en Jetpack Compose y
-Material 3.
+través de sus interfaces HTTP, con una interfaz propia en Jetpack Compose + Material 3
+en Android y en Svelte 5 + Shaka Player en la web ([`web/`](web/README.md)).
 
 LibreTres es un cliente independiente y no está afiliado ni respaldado por el
 servicio. El nombre y el icono de la app son propios; el paquete es
@@ -136,6 +136,22 @@ La parte específica de la app se regenera con un emulador o móvil conectado
 
 El generador recorre arranque, portada, directos, Explorar, una categoría,
 Buscar, una ficha y el reproductor.
+
+## Web (PWA)
+
+El directorio [`web/`](web/README.md) contiene el cliente web instalable en Svelte 5,
+TypeScript, Vite y Shaka Player, con funciones de Cloudflare Pages para reenviar la API
+pública (`functions/atp-proxy/api/`) y protección opcional con usuario y contraseña
+(`functions/_middleware.js`):
+
+```bash
+cd web
+npm install
+npm run dev      # Desarrollo local con proxy integrado
+npm run check    # Comprobación de tipos (svelte-check)
+npm test         # Tests unitarios (Vitest)
+npm run build    # Compilación y presupuesto de arranque
+```
 
 ## Diseño del código
 
