@@ -28,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -68,19 +69,25 @@ internal fun ContinueWatchingRow(
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(start = ScreenPadding, end = 4.dp, bottom = 12.dp),
         )
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = ScreenPadding),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            items(entries, key = { it.item.key }) { entry ->
-                ContinueWatchingCard(
-                    entry = entry,
-                    onResume = { onResume(entry.item) },
-                    onRestart = { onRestart(entry.item) },
-                    onOpenDetails = { onOpenDetails(entry.item) },
-                    onRemove = { onRemove(entry.item) },
-                    modifier = Modifier.width(ContinueCardWidth).animateItem(),
-                )
+        // Lo último visto pasa delante al volver del reproductor. Si la fila se conservara,
+        // la tarjeta entraría deslizándose (o fuera de pantalla, porque la lista sigue
+        // anclada a la que antes iba primera): con otra cabeza, la fila se pinta de nuevo
+        // desde el principio. Quitar una tarjeta sí se anima.
+        key(entries.firstOrNull()?.item?.key) {
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = ScreenPadding),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                items(entries, key = { it.item.key }) { entry ->
+                    ContinueWatchingCard(
+                        entry = entry,
+                        onResume = { onResume(entry.item) },
+                        onRestart = { onRestart(entry.item) },
+                        onOpenDetails = { onOpenDetails(entry.item) },
+                        onRemove = { onRemove(entry.item) },
+                        modifier = Modifier.width(ContinueCardWidth).animateItem(),
+                    )
+                }
             }
         }
     }

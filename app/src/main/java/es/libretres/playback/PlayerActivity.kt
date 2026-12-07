@@ -284,6 +284,16 @@ class PlayerActivity : ComponentActivity() {
      * se pausa, y al cerrarla (atrás, o cerrar la ventana PiP) se detiene y vacía
      * la sesión.
      */
+    /**
+     * La posición se guarda ya al pausar: la pantalla de la que se vino vuelve a primer
+     * plano antes del `onStop` de esta, y si no, pintaba «Seguir viendo» sin lo último
+     * visto y lo recolocaba con una animación al llegar.
+     */
+    override fun onPause() {
+        super.onPause()
+        saveProgress()
+    }
+
     override fun onStop() {
         super.onStop()
         saveProgress()

@@ -244,7 +244,8 @@ internal fun PortadaContent(
                                     onRestart = onRestart,
                                     onOpenDetails = onOpenItem,
                                     onRemove = onRemoveFromHistory,
-                                    modifier = Modifier.animateItem(),
+                                    // Aparece sin fundido: llega al volver del reproductor.
+                                    modifier = Modifier.animateItem(fadeInSpec = null),
                                 )
                             }
                         }
