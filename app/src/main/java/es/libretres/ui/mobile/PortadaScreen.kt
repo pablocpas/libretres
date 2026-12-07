@@ -20,13 +20,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -272,13 +275,29 @@ internal fun PortadaContent(
             // La marca y el acceso a Ajustes flotan sobre el destacado y siguen visibles
             // en carga o fallo para que Ajustes no desaparezca nunca.
             if (immersive) {
+                val brandVisible = showBrand || state.isLoading || state.sections.isEmpty()
                 androidx.compose.animation.AnimatedVisibility(
-                    visible = showBrand || state.isLoading || state.sections.isEmpty(),
+                    visible = brandVisible,
                     enter = fadeIn(),
                     exit = fadeOut(),
                     modifier = Modifier.align(Alignment.TopCenter),
                 ) {
                     ImmersiveBrandBar(title = screenTitle, onOpenSettings = onOpenSettings)
+                }
+                // Sin la marca, la hora y los iconos quedaban encima de las carátulas: la
+                // barra de estado lleva fondo en cuanto el destacado se va.
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = !brandVisible,
+                    enter = fadeIn(),
+                    exit = fadeOut(),
+                    modifier = Modifier.align(Alignment.TopCenter),
+                ) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .windowInsetsTopHeight(WindowInsets.statusBars)
+                            .background(MaterialTheme.colorScheme.background.copy(alpha = 0.94f)),
+                    )
                 }
             }
         }

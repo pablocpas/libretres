@@ -75,10 +75,12 @@ export function publicationLabel(millis: number | null | undefined): string | nu
   return pubDateFormat.format(millis);
 }
 
-/** `PLUS_12` -> `+12`, `PLUS_X` -> `X`, `TP` -> `TP`. */
+/** Rótulos de la app oficial: `PLUS_12` -> `+12`, `SIN` -> `SC`, `ERI` -> `TP`, `PLUS_X` -> `X`. */
 export function ageRatingLabel(raw: string | null | undefined): string | null {
   if (!raw?.trim()) return null;
   const code = raw.trim().toUpperCase();
+  if (code === 'SIN') return 'SC';
+  if (code === 'ERI') return 'TP';
   if (code === 'PLUS_X' || code === 'X') return 'X';
   if (code.startsWith('PLUS_')) return `+${code.slice(5)}`;
   return raw.trim();

@@ -27,6 +27,7 @@ import es.libretres.data.CatalogRepository
 import es.libretres.domain.CatalogItem
 import es.libretres.domain.RowLayout
 import es.libretres.domain.RowSize
+import es.libretres.domain.channelName
 import es.libretres.ui.mobile.colorFromHex
 import es.libretres.ui.rememberLiveScreen
 import es.libretres.ui.text
@@ -118,7 +119,7 @@ fun TvLiveScreen(
                         val logo = channel?.whiteLogoUrl ?: channel?.logoUrl ?: item.channelLogoUrl
                         val bg = colorFromHex(channel?.color) ?: MaterialTheme.colorScheme.surface
                         TvFocusSurface(
-                            onClick = { onOpenProgramming(item.id, item.channelTitle ?: item.title) },
+                            onClick = { onOpenProgramming(item.id, item.channelName(channel)) },
                             containerColor = bg,
                             modifier = Modifier
                                 .width(TvSquareWidth)
@@ -140,7 +141,7 @@ fun TvLiveScreen(
                                     Spacer(Modifier.height(8.dp))
                                 } else {
                                     Text(
-                                        text = item.channelTitle ?: item.title,
+                                        text = item.channelName(channel),
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.Bold,
                                         maxLines = 1,

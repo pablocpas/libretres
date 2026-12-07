@@ -128,9 +128,12 @@ private fun ContinueWatchingCard(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                val caption = remainingMinutes(entry)
-                    ?.let { minutes -> pluralStringResource(R.plurals.continue_remaining_minutes, minutes, minutes) }
-                    ?: entry.item.formatTitle?.takeIf { it != entry.item.title }
+                // El programa y lo que queda: «(04-12-26) Programa 1667» solo no dice de qué es.
+                val caption = listOfNotNull(
+                    entry.item.formatTitle?.takeIf { it.isNotBlank() && !entry.item.title.contains(it, ignoreCase = true) },
+                    remainingMinutes(entry)
+                        ?.let { minutes -> pluralStringResource(R.plurals.continue_remaining_minutes, minutes, minutes) },
+                ).takeIf { it.isNotEmpty() }?.joinToString(" · ")
                 caption?.let {
                     Spacer(Modifier.height(4.dp))
                     Text(

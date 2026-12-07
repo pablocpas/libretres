@@ -197,10 +197,15 @@ function parseRows(root: JsonObj): HomeRow[] {
   return out;
 }
 
+function sameText(a: string | null, b: string | null): boolean {
+  return a != null && b != null && a.trim().toLowerCase() === b.trim().toLowerCase();
+}
+
 function cleanTitle(title: string, kind: ContentKind): string {
   let cleaned = title.replace(PLACEHOLDER_PREFIX, '').trim();
   if (kind === 'GENRE') cleaned = cleaned.replace(GENRE_PREFIX, '').trim();
-  return cleaned || title;
+  // El CMS deja espacios dobles («El Hormiguero  - Hombres G»), que en pantalla se ven.
+  return (cleaned || title).replace(/ {2,}/g, ' ');
 }
 
 function parseImages(o: JsonObj): Partial<Record<ImageCrop, string>> {
@@ -265,7 +270,8 @@ function parseItem(o: JsonObj): CatalogItem {
     id,
     resourceId: resourceId || id,
     title: cleanTitle(str(o, 'title') ?? '', kind),
-    subtitle: str(o, 'subTitle'),
+    // Hay destacados cuyo subtítulo repite el título: se pintaba dos veces.
+    subtitle: sameText(str(o, 'subTitle'), str(o, 'title')) ? null : str(o, 'subTitle'),
     description: str(o, 'description'),
     kind,
     pageHref,
@@ -295,7 +301,7 @@ function parseItem(o: JsonObj): CatalogItem {
     hideClaim: bool(o, 'hideClaimHighlight') ?? false,
     originalTitle: str(o, 'originalTitle'),
     monoChapter: bool(o, 'monoChapter') ?? false,
-    episodeTitle: str(o, 'episodeTitle'),
+    episodeTitle: str(o, 'episodeTitle')?.replace(/ {2,}/g, ' ') ?? null,
     seasonEpNumber: str(o, 'seasonEpNumber'),
     productionYear: str(o, 'productionYear'),
     progress: progressRaw != null && progressRaw > 0 ? Math.min(1, progressRaw) : null,

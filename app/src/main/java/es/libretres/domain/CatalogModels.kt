@@ -728,3 +728,9 @@ data class ProgrammingEntry(
     val startsAtMillis: Long,
     val endsAtMillis: Long,
 )
+
+/**
+ * Nombre del canal de un directo. La fila de directos no lo publica, solo el id
+ * (`mainChannel`): sale de las propiedades de canales y, sin ellas, del programa.
+ */
+fun CatalogItem.channelName(channel: Channel?): String = channelTitle ?: channel?.title ?: liveFormatTitle ?: title

@@ -107,12 +107,16 @@ private const val DAY_MS = 24L * 60 * 60 * 1_000
 
 /**
  * Clasificación por edades tal como la publica la API (`PLUS_12`, `TP`, `X`…),
- * en algo que se lea: `+12`, `TP`, `X`. Si algún día llega un valor nuevo, se
- * enseña tal cual en vez de tragárselo.
+ * en algo que se lea, con los mismos rótulos que la app oficial: `+12`, `TP`,
+ * `SC` (sin calificar, `SIN`), `X`. Si algún día llega un valor nuevo, se enseña
+ * tal cual en vez de tragárselo.
  */
 fun String.ageRatingLabel(): String {
     val code = uppercase()
     return when {
+        code == "SIN" -> "SC"
+        // Especialmente recomendado para la infancia: la oficial lo rotula como TP.
+        code == "ERI" -> "TP"
         code == "PLUS_X" || code == "X" -> "X"
         code.startsWith("PLUS_") -> "+" + code.removePrefix("PLUS_")
         else -> this

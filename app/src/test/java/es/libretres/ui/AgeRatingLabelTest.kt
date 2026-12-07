@@ -22,6 +22,12 @@ class AgeRatingLabelTest {
     }
 
     @Test
+    fun `sin calificar e infantil, como en la app oficial`() {
+        assertEquals("SC", "SIN".ageRatingLabel())
+        assertEquals("TP", "ERI".ageRatingLabel())
+    }
+
+    @Test
     fun `un valor nuevo se enseña tal cual en vez de tragarselo`() {
         assertEquals("LO_QUE_SEA", "LO_QUE_SEA".ageRatingLabel())
         assertEquals("pegui", "pegui".ageRatingLabel())

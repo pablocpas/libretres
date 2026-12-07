@@ -40,6 +40,7 @@ import es.libretres.R
 import es.libretres.data.CatalogRepository
 import es.libretres.domain.CatalogItem
 import es.libretres.domain.Channel
+import es.libretres.domain.channelName
 import es.libretres.ui.LiveUiState
 import es.libretres.ui.LocalNowMillis
 import es.libretres.ui.rememberLiveScreen
@@ -102,7 +103,7 @@ internal fun LiveContent(
                             item = item,
                             channel = state.channels[item.id],
                             onWatch = { onPlay(item) },
-                            onProgramming = { onOpenProgramming(item.id, item.title) },
+                            onProgramming = { onOpenProgramming(item.id, item.channelName(state.channels[item.id])) },
                             nowMillis = now,
                         )
                     }
@@ -121,6 +122,8 @@ private fun LiveChannelRow(
     nowMillis: Long,
 ) {
     val onAir = item.live?.isOnAirAt(nowMillis) == true
+    // La fila de directos no trae el nombre del canal, solo su id: sale de las propiedades.
+    val channelName = item.channelTitle ?: channel?.title
     val logoUrl = channel?.whiteLogoUrl ?: channel?.logoUrl ?: item.channelLogoUrl
     Column(
         Modifier
@@ -155,7 +158,7 @@ private fun LiveChannelRow(
                 ) {
                     if (onAir) LiveDot()
                     Text(
-                        text = item.channelTitle ?: item.title,
+                        text = channelName ?: item.liveFormatTitle ?: item.title,
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
@@ -164,12 +167,14 @@ private fun LiveChannelRow(
                 }
                 // La API da el programa y el episodio por separado; su `title` viene
                 // concatenado, así que se enseña cada cosa en su línea.
-                Text(
-                    text = item.liveFormatTitle ?: item.title,
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                if (channelName != null) {
+                    Text(
+                        text = item.liveFormatTitle ?: item.title,
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 item.episodeTitle?.takeIf { it != item.title }?.let {
                     Text(
                         text = it,

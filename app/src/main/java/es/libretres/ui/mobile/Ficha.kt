@@ -1,17 +1,9 @@
 package es.libretres.ui.mobile
 
-import es.libretres.domain.CatalogItem
-import es.libretres.domain.FormatDetail
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.AssistChip
-import androidx.compose.ui.semantics.Role
-import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.clickable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,19 +16,27 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -45,6 +45,7 @@ import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -52,6 +53,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -61,19 +63,20 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import es.libretres.R
-import es.libretres.ui.ProgramTab
+import es.libretres.domain.CatalogItem
+import es.libretres.domain.FormatDetail
 import es.libretres.ui.FavoriteToggle
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Add
+import es.libretres.ui.ProgramTab
 
 /**
  * Piezas comunes de las fichas (formato y vídeo). Las dos siguen la misma plantilla:
@@ -119,16 +122,21 @@ internal fun FichaLayout(
     val barHeight = FichaBarHeight + topInset
     val barHeightPx = with(LocalDensity.current) { barHeight.roundToPx() }
     var headerHeightPx by remember { mutableIntStateOf(0) }
+    // Dónde acaba el título de la cabecera (la imagen, o el título sin ella).
+    var titleBottomPx by remember { mutableIntStateOf(0) }
     // Cuánto se ha desplazado la cabecera; 0 en cuanto deja de ser el primer ítem
     // visible, para que el parallax no arrastre un valor de otro ítem.
     val scrollOffset = { if (listState.firstVisibleItemIndex == 0) listState.firstVisibleItemScrollOffset else 0 }
-    // La barra se funde en los últimos 80dp de cabecera: opaca antes de que el
-    // contenido pase por debajo.
+    // La barra se vuelve opaca cuando el título de la cabecera llega a ella: antes, solo
+    // al final de toda la cabecera, y título, datos y botones pasaban bajo la hora y
+    // bajo los botones flotantes.
     val fadePx = with(LocalDensity.current) { 80.dp.roundToPx() }
     val collapsed by remember {
         derivedStateOf {
+            val offset = listState.firstVisibleItemScrollOffset
             listState.firstVisibleItemIndex > 0 ||
-                (headerHeightPx > 0 && listState.firstVisibleItemScrollOffset >= headerHeightPx - barHeightPx - fadePx)
+                (titleBottomPx > 0 && offset >= titleBottomPx - barHeightPx) ||
+                (headerHeightPx > 0 && offset >= headerHeightPx - barHeightPx - fadePx)
         }
     }
     val barAlpha by animateFloatAsState(if (collapsed) 1f else 0f, label = "ficha-bar")
@@ -146,7 +154,11 @@ internal fun FichaLayout(
                         val overlap = if (tabs != null) barHeightPx else 0
                         layout(placeable.width, (placeable.height - overlap).coerceAtLeast(0)) { placeable.place(0, 0) }
                     },
-                ) { header(scrollOffset) }
+                ) {
+                    CompositionLocalProvider(LocalFichaTitleBottom provides { titleBottomPx = it }) {
+                        header(scrollOffset)
+                    }
+                }
             }
             if (tabs != null) {
                 stickyHeader(key = "tabs", contentType = "tabs") {
@@ -161,6 +173,9 @@ internal fun FichaLayout(
         FichaTopBar(title = title, alpha = barAlpha, onBack = onBack, onShare = onShare)
     }
 }
+
+/** Para que la cabecera diga dónde acaba su título; la barra se vuelve opaca al llegar ahí. */
+private val LocalFichaTitleBottom = staticCompositionLocalOf<(Int) -> Unit> { {} }
 
 /** Ficha sin cabecera que enseñar (cargando, o fallida): la barra opaca con el título y, debajo, [content]. */
 @Composable
@@ -235,13 +250,15 @@ internal fun FichaHeader(
     actions: (@Composable () -> Unit)? = null,
 ) {
     val background = MaterialTheme.colorScheme.background
+    val reportTitleBottom = LocalFichaTitleBottom.current
     Column {
         if (backdropUrl != null) {
             Box(
                 Modifier
                     .fillMaxWidth()
                     .aspectRatio(16f / 9f)
-                    .clipToBounds(),
+                    .clipToBounds()
+                    .onSizeChanged { reportTitleBottom(it.height) },
             ) {
                 AsyncImage(
                     model = backdropUrl,
@@ -262,8 +279,10 @@ internal fun FichaHeader(
             }
         } else {
             // Sin imagen no se reserva un 16:9 en negro: sólo el sitio de la barra.
-            Spacer(Modifier.height(FichaBarHeight + WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 8.dp))
-            FichaTitle(title)
+            Column(Modifier.onSizeChanged { reportTitleBottom(it.height) }) {
+                Spacer(Modifier.height(FichaBarHeight + WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 8.dp))
+                FichaTitle(title)
+            }
         }
         Column(Modifier.padding(horizontal = ScreenPadding)) {
             subtitle?.takeIf { it.isNotBlank() }?.let {

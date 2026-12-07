@@ -441,6 +441,7 @@ class AtresplayerJsonParser(
         val PLACEHOLDER_PREFIX = Regex("^Row\\s+[a-z][a-záéíóúüñ]*\\s*-\\s*", RegexOption.IGNORE_CASE)
 
         /** En un género, "Género - Comedia" solo repite lo que ya se ve. */
+        val MULTIPLE_SPACES = Regex(" {2,}")
         val GENRE_PREFIX = Regex("^G[eé]nero\\s*-\\s*", RegexOption.IGNORE_CASE)
     }
 
@@ -469,8 +470,11 @@ class AtresplayerJsonParser(
     private fun cleanTitle(title: String, kind: ContentKind): String {
         var cleaned = title.replaceFirst(PLACEHOLDER_PREFIX, "").trim()
         if (kind == ContentKind.GENRE) cleaned = cleaned.replaceFirst(GENRE_PREFIX, "").trim()
-        return cleaned.ifBlank { title }
+        return cleaned.ifBlank { title }.collapseSpaces()
     }
+
+    /** El CMS deja espacios dobles («El Hormiguero  - Hombres G»), que en pantalla se ven. */
+    private fun String.collapseSpaces(): String = replace(MULTIPLE_SPACES, " ")
 
     /** Shorts y contenido en vertical para el móvil (`isShort`, `vertical`). */
     private fun JsonObject.isVerticalSnack(): Boolean = bool("isShort") == true || bool("vertical") == true
@@ -491,7 +495,9 @@ class AtresplayerJsonParser(
             resourceId = lastSegment(pageHref).orEmpty(),
             // `block` no es un título: es la marca de una casilla de calendario cerrada.
             title = if (o.bool("isBlocked") == true) "" else cleanTitle(o.str("title").orEmpty(), kind),
-            subtitle = o.str("subTitle"),
+            // Hay destacados cuyo subtítulo repite el título («Sidosa» / «Sidosa»):
+            // la tarjeta lo pintaba dos veces en vez del rótulo.
+            subtitle = o.str("subTitle")?.takeUnless { it.trim().equals(o.str("title")?.trim(), ignoreCase = true) },
             description = o.str("description"),
             kind = kind,
             pageHref = pageHref,
@@ -526,7 +532,7 @@ class AtresplayerJsonParser(
             hideClaim = o.bool("hideClaimHighlight") ?: false,
             originalTitle = o.str("originalTitle"),
             monoChapter = o.bool("monoChapter") ?: false,
-            episodeTitle = o.str("episodeTitle"),
+            episodeTitle = o.str("episodeTitle")?.collapseSpaces(),
             seasonEpNumber = o.str("seasonEpNumber"),
             productionYear = o.str("productionYear"),
             progress = o.double("progress")?.toFloat()?.takeIf { it > 0f }?.coerceAtMost(1f),

@@ -557,13 +557,16 @@ internal fun EpisodeRow(
                 overflow = TextOverflow.Ellipsis,
             )
             val meta = item.metaLine(context) ?: item.durationMs?.let(::durationLabel)
-            meta?.let {
+            // Las listas de capítulos de un programa no traen temporada ni duración, pero
+            // sí la entradilla: sin ella, «Marc Márquez» era todo lo que se leía.
+            val text = meta ?: item.description?.takeIf { it.isNotBlank() }
+            text?.let {
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = it,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
+                    maxLines = if (meta != null) 1 else 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }

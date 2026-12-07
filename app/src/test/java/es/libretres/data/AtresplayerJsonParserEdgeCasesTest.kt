@@ -163,4 +163,18 @@ class AtresplayerJsonParserEdgeCasesTest {
         val feed = parser.parseFeed("""{"rows":[{"type":"EPISODE","href":"https://api.atresplayer.com/client/v1/row/a"}]}""")
         assertEquals(es.libretres.domain.RowSize.L, feed.rows.single().size)
     }
+
+    @Test
+    fun `un subtitulo que repite el titulo se descarta y los espacios dobles se juntan`() {
+        val item = parser.parseModule(
+            """{"itemRows":[
+                 {"title":"Sidosa","subTitle":"Sidosa","claim":"Ya disponible","type":"EPISODE","contentId":"e1",${link("e1")}},
+                 {"title":"El Hormiguero  - Hombres G","episodeTitle":"Hombres G","type":"LIVE","contentId":"l1",${link("l1", "LIVE")}}
+               ]}""",
+        ).items
+        assertNull(item[0].subtitle)
+        assertEquals("Ya disponible", item[0].claim)
+        assertEquals("El Hormiguero - Hombres G", item[1].title)
+        assertEquals("El Hormiguero", item[1].liveFormatTitle)
+    }
 }

@@ -102,3 +102,29 @@ describe('parser contra respuestas reales de la API', () => {
     expect(detail.episodeHref).toBe('https://api.atresplayer.com/client/v1/page/episode/ep-movie');
   });
 });
+
+describe('textos tal como se pintan', () => {
+  it('un subtítulo que repite el título se descarta y los espacios dobles se juntan', () => {
+    const link = (id: string, pageType: string) =>
+      ({ url: '/x/', href: `https://api.atresplayer.com/client/v1/page/episode/${id}`, pageType });
+    const { items } = parseModule(
+      JSON.stringify({
+        itemRows: [
+          { title: 'Sidosa', subTitle: 'Sidosa', claim: 'Ya disponible', type: 'EPISODE', contentId: 'e1', link: link('e1', 'EPISODE') },
+          { title: 'El Hormiguero  - Hombres G', episodeTitle: 'Hombres G', type: 'LIVE', contentId: 'l1', link: link('l1', 'LIVE') },
+        ],
+      }),
+    );
+    expect(items[0].subtitle).toBeNull();
+    expect(items[1].title).toBe('El Hormiguero - Hombres G');
+  });
+});
+
+describe('edad', () => {
+  it('sin calificar e infantil, como en la app oficial', async () => {
+    const { ageRatingLabel } = await import('../src/lib/ui/text');
+    expect(ageRatingLabel('SIN')).toBe('SC');
+    expect(ageRatingLabel('ERI')).toBe('TP');
+    expect(ageRatingLabel('PLUS_12')).toBe('+12');
+  });
+});
