@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LibreTres</string>
+
+    <string name="tab_home">Inicio</string>
+    <string name="tab_live">Directos</string>
+    <string name="tab_search">Buscar</string>
+    <string name="tab_explore">Explorar</string>
+
+    <string name="search_hint">Series, programas, películas…</string>
+    <string name="search_clear">Borrar</string>
+    <string name="search_empty">No hay resultados</string>
+    <string name="search_prompt">Escribe al menos %1$d letras para buscar</string>
+
+    <string name="settings_title">Ajustes</string>
+    <string name="settings_playback">Reproducción</string>
+    <string name="settings_pip">Imagen en imagen al salir</string>
+    <string name="settings_pip_summary">Si sales del reproductor con un vídeo en marcha, sigue en una ventana flotante</string>
+    <string name="settings_subtitles">Subtítulos por defecto</string>
+    <string name="settings_subtitles_summary">Activa los subtítulos en español cuando existan</string>
+    <string name="settings_max_quality">Calidad máxima de vídeo</string>
+    <string name="settings_max_quality_summary">Automática usa la mejor que admita la conexión; 720p es el tope del contenido gratuito</string>
+    <string name="settings_background_audio">Audio en segundo plano</string>
+    <string name="settings_background_audio_summary">Los pódcast siguen sonando al salir del reproductor</string>
+    <string name="settings_autoplay">Reproducción automática</string>
+    <string name="settings_autoplay_summary">Encadena el siguiente episodio al terminar</string>
+    <string name="settings_account">Cuenta</string>
+    <string name="account_intro">Parte del catálogo es gratuito pero pide una cuenta de atresplayer. Con la sesión iniciada se ve sin más.</string>
+    <string name="account_email">Correo electrónico</string>
+    <string name="account_password">Contraseña</string>
+    <string name="account_sign_in">Iniciar sesión</string>
+    <string name="account_signing_in">Iniciando sesión…</string>
+    <string name="account_signed_in">Sesión iniciada</string>
+    <string name="account_sign_out">Cerrar sesión</string>
+    <string name="account_privacy">La contraseña solo se usa para iniciar sesión: la app no la guarda. Lo que se guarda es la cookie de sesión que devuelve atresplayer, en el almacenamiento privado de la app.</string>
+    <string name="account_error_invalid_credentials">Correo o contraseña incorrectos</string>
+    <string name="account_error_invalid_request">Revisa el correo y la contraseña</string>
+    <string name="account_error_offline">Sin conexión a Internet</string>
+    <string name="account_error_unknown">No se pudo iniciar sesión</string>
+    <string name="settings_storage">Almacenamiento</string>
+    <string name="settings_clear_cache">Borrar caché</string>
+    <string name="settings_cache_size">Catálogo e imágenes: %1$s</string>
+    <string name="settings_cache_cleared">Caché borrada</string>
+    <string name="settings_about">Acerca de</string>
+    <string name="settings_version">Versión %1$s</string>
+    <string name="settings_about_summary">Cliente independiente para el catálogo público de atresplayer. No está afiliado al servicio.</string>
+
+    <string name="explore_live_channels">Canales en directo</string>
+    <string name="explore_u7d">Últimos 7 días</string>
+    <string name="explore_programming">Programación</string>
+
+    <string name="action_back">Atrás</string>
+    <string name="action_retry">Reintentar</string>
+    <string name="action_see_all_chapters">Ver todos los capítulos</string>
+    <string name="action_see_all">Ver todo</string>
+    <string name="action_load_more">Cargar más</string>
+    <string name="action_open_program">Ir al programa</string>
+
+    <string name="state_loading">Cargando…</string>
+    <string name="state_stale">Mostrando la última copia disponible</string>
+    <string name="state_empty_home">La portada no tiene filas públicas ahora mismo</string>
+    <string name="state_empty_module">Esta lista no tiene contenidos ahora mismo</string>
+
+    <string name="error_offline">Sin conexión a Internet</string>
+    <string name="error_timeout">El servicio está tardando demasiado en responder</string>
+    <string name="error_http">El servicio respondió con un error (HTTP %1$d)</string>
+    <string name="error_unknown">No se pudo cargar el contenido</string>
+
+    <string name="blocked_geo">No disponible en tu ubicación</string>
+    <string name="blocked_login">Este contenido es gratuito pero necesita una cuenta de atresplayer. Puedes iniciar sesión en Ajustes.</string>
+    <string name="blocked_paid">Requiere una suscripción a atresplayer Premium</string>
+    <string name="blocked_drm">Este contenido va protegido con DRM y no se puede reproducir aquí</string>
+    <string name="blocked_not_started">Todavía no ha empezado</string>
+    <string name="blocked_starts_at">Empieza %1$s</string>
+    <string name="schedule_today">Hoy</string>
+    <string name="schedule_tomorrow">Mañana</string>
+    <string name="continue_watching">Seguir viendo</string>
+    <string name="action_continue">Continuar</string>
+    <string name="action_restart">Desde el inicio</string>
+    <string name="blocked_no_source">Este contenido todavía no tiene una fuente reproducible</string>
+
+    <string name="kind_live">Directo</string>
+    <string name="kind_premium">Premium</string>
+    <string name="kind_account">Cuenta</string>
+
+    <string name="program_all_seasons">Todos</string>
+    <string name="program_episodes">Capítulos</string>
+    <string name="tab_episodes">Capítulos</string>
+    <string name="tab_more_videos">Más vídeos</string>
+    <string name="tab_details">Detalles</string>
+    <string name="tab_cast">Personajes</string>
+    <string name="episode_playing">En reproducción</string>
+    <string name="detail_cast">Reparto</string>
+    <string name="detail_channel">Canal</string>
+    <string name="detail_year">Año de estreno</string>
+    <string name="detail_genre">Género</string>
+    <string name="detail_category">Categoría</string>
+    <string name="detail_age">Edad</string>
+    <string name="detail_original_title">Título original</string>
+    <string name="program_no_episodes">Todavía no hay capítulos disponibles</string>
+    <string name="program_continue_episode">Continuar · %1$s</string>
+    <string name="program_next_episode">Siguiente · %1$s</string>
+    <string name="program_play_episode">Reproducir · %1$s</string>
+    <string name="episode_watched">Visto</string>
+    <string name="episode_next">Siguiente</string>
+
+    <string name="action_play">Reproducir</string>
+    <string name="action_start_over">Desde el principio</string>
+    <string name="action_go_live">Ver en directo</string>
+    <string name="action_share">Compartir</string>
+    <string name="action_more">más</string>
+    <string name="action_less">menos</string>
+    <string name="meta_original_title">Título original: %1$s</string>
+    <string name="u7d_available">Se puede ver en los últimos 7 días</string>
+    <string name="meta_episode">E%1$d</string>
+
+    <string name="player_audio_track">Pista de audio</string>
+    <string name="player_subtitles">Subtítulos</string>
+    <string name="player_speed">Velocidad</string>
+    <string name="player_aspect">Ajustar imagen</string>
+    <string name="player_pip">Imagen en imagen</string>
+    <string name="player_lock">Bloquear controles</string>
+    <string name="player_unlock">Desbloquear controles</string>
+    <string name="player_rewind">Retroceder 10 segundos</string>
+    <string name="player_forward">Avanzar 10 segundos</string>
+    <string name="player_play_pause">Reproducir o pausar</string>
+    <string name="player_settings">Ajustes de reproducción</string>
+    <string name="player_quality">Calidad</string>
+    <string name="player_quality_auto">Automática</string>
+    <string name="player_speed_normal">Normal</string>
+    <string name="player_subtitles_off">Desactivados</string>
+    <string name="player_track_original">Versión original</string>
+    <string name="player_track_audio_description">Audiodescripción</string>
+    <string name="player_track_unknown">Pista</string>
+    <string name="player_track_forced">forzados</string>
+    <string name="player_next">Siguiente: %1$s</string>
+    <string name="player_next_in">Siguiente en %2$d s: %1$s</string>
+    <string name="player_next_button">Siguiente episodio</string>
+    <string name="player_live">DIRECTO</string>
+    <string name="player_go_live">IR AL DIRECTO</string>
+    <string name="player_brightness">Brillo %1$d%%</string>
+    <string name="player_volume">Volumen %1$d%%</string>
+
+    <string name="programming_title">Programación de %1$s</string>
+    <string name="programming_now">Ahora</string>
+    <string name="programming_date_today">Hoy</string>
+    <string name="programming_date_yesterday">Ayer</string>
+    <string name="programming_date_tomorrow">Mañana</string>
+
+    <string name="deeplink_not_found">No se ha podido abrir este enlace de atresplayer</string>
+    <string name="player_error_connect">No se pudo iniciar el reproductor</string>
+    <string name="player_error_nothing">No hay nada en reproducción</string>
+    <string name="player_error_not_found">Este contenido ya no está disponible</string>
+    <string name="player_error_offline">Sin conexión a Internet</string>
+    <string name="player_error_geo">Este contenido no está disponible en tu ubicación</string>
+    <string name="player_error_paid">Este contenido requiere atresplayer Premium</string>
+    <string name="player_error_generic">No se pudo reproducir el contenido</string>
+</resources>

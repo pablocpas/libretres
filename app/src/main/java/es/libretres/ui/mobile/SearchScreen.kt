@@ -1,0 +1,147 @@
+package es.libretres.ui.mobile
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import es.libretres.R
+import es.libretres.data.CatalogRepository
+import es.libretres.data.WatchHistory
+import es.libretres.domain.CatalogItem
+import es.libretres.domain.RowLayout
+import es.libretres.ui.ResultsState
+import es.libretres.ui.SearchUiState
+import es.libretres.ui.rememberSearchScreen
+import es.libretres.ui.text
+
+/** Buscador: campo de texto, pestañas por tipo y resultados en rejilla. */
+@Composable
+fun SearchScreen(
+    repository: CatalogRepository,
+    history: WatchHistory,
+    onOpenItem: (CatalogItem) -> Unit,
+    onError: (String) -> Unit,
+) {
+    val screen = rememberSearchScreen(repository, onError)
+    SearchContent(
+        state = screen.state,
+        history = history,
+        onQueryChange = screen.viewModel::setQuery,
+        onClear = screen.viewModel::clearQuery,
+        onSelectEntity = screen.viewModel::selectEntity,
+        onRetry = screen.viewModel::retry,
+        onLoadMore = screen.viewModel::loadMore,
+        onOpenItem = onOpenItem,
+    )
+}
+
+@Composable
+internal fun SearchContent(
+    state: SearchUiState,
+    history: WatchHistory,
+    onQueryChange: (String) -> Unit,
+    onClear: () -> Unit,
+    onSelectEntity: (es.libretres.domain.SearchEntity) -> Unit,
+    onRetry: () -> Unit,
+    onLoadMore: () -> Unit,
+    onOpenItem: (CatalogItem) -> Unit,
+) {
+    val context = LocalContext.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    val entries by history.entries.collectAsStateWithLifecycle()
+    val progressById = remember(entries) { entries.associateBy { it.item.key } }
+    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+        OutlinedTextField(
+            value = state.query,
+            onValueChange = onQueryChange,
+            singleLine = true,
+            leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+            trailingIcon = {
+                if (state.query.isNotEmpty()) {
+                    IconButton(onClick = onClear) {
+                        Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.search_clear))
+                    }
+                }
+            },
+            placeholder = { Text(stringResource(R.string.search_hint)) },
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = ScreenPadding, vertical = 12.dp),
+        )
+        if (state.entities.isNotEmpty()) {
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = ScreenPadding),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                // La API publica dos pestañas con el mismo `entityType` ("Formatos" y
+                // "Pódcast" son ambas ATPFormat): usar el tipo como clave duplicaba
+                // claves y tumbaba la pantalla. La URL de la fila sí es única.
+                items(state.entities, key = { it.contentUrl }) { entity ->
+                    FilterChip(
+                        selected = entity == state.selectedEntity,
+                        onClick = { onSelectEntity(entity) },
+                        label = { Text(entity.title) },
+                    )
+                }
+            }
+        }
+        if (state.results is ResultsState.Loading && state.items.isNotEmpty()) {
+            LinearProgressIndicator(Modifier.fillMaxWidth())
+        }
+        when {
+            !state.isTextSearch -> EmptyPanel(
+                message = stringResource(R.string.search_prompt, SearchUiState.MIN_QUERY_LENGTH),
+            )
+            state.results is ResultsState.Loading -> LoadingPanel()
+            state.results is ResultsState.Failed -> EmptyPanel(
+                message = state.results.error.text(context),
+                onRetry = onRetry,
+            )
+            state.items.isEmpty() -> EmptyPanel(message = stringResource(R.string.search_empty))
+            else -> CatalogGrid(
+                items = state.items,
+                layout = rowLayoutFor(state),
+                onOpen = onOpenItem,
+                progressById = { progressFor(it, progressById) },
+                isLoadingMore = state.isLoadingMore,
+                hasMore = state.hasMore,
+                onLoadMore = onLoadMore,
+            )
+        }
+    }
+}
+
+/** Los capítulos y los clips se ven apaisados; los formatos y las caras, en vertical/cuadrado. */
+private fun rowLayoutFor(state: SearchUiState): RowLayout = when (state.selectedEntity?.entityType) {
+    "ATPFormat" -> RowLayout.POSTER
+    "ATPCharacter" -> RowLayout.SQUARE
+    else -> RowLayout.LANDSCAPE
+}

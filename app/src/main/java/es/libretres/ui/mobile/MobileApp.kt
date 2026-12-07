@@ -1,0 +1,248 @@
+package es.libretres.ui.mobile
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScope
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import es.libretres.AppContainer
+import es.libretres.R
+import es.libretres.data.SessionState
+import es.libretres.domain.AtresplayerUrls
+import es.libretres.ui.Destination
+import es.libretres.ui.DestinationHost
+import es.libretres.ui.GlobalDestination
+import es.libretres.ui.LocalNowMillis
+import es.libretres.ui.NavigationViewModel
+import es.libretres.ui.Tab
+import es.libretres.ui.rememberCatalogActions
+import es.libretres.ui.rememberNowMillis
+import es.libretres.ui.shareLink
+import es.libretres.ui.text
+import es.libretres.ui.toItem
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
+
+/** Pestañas de la barra inferior, con su icono y su etiqueta. */
+private data class TabSpec(val tab: Tab, val icon: ImageVector, val labelRes: Int)
+
+private val TABS = listOf(
+    TabSpec(Tab.HOME, Icons.Filled.Home, R.string.tab_home),
+    TabSpec(Tab.LIVE, Icons.Filled.PlayArrow, R.string.tab_live),
+    TabSpec(Tab.SEARCH, Icons.Filled.Search, R.string.tab_search),
+    TabSpec(Tab.EXPLORE, Icons.AutoMirrored.Filled.List, R.string.tab_explore),
+)
+
+@Composable
+fun MobileApp(
+    container: AppContainer,
+    /** Enlaces recibidos por la actividad (VIEW o Compartir). */
+    incomingLinks: Flow<String> = emptyFlow(),
+) {
+    val repository = container.catalogRepository
+    val navigation: NavigationViewModel = viewModel()
+    val nav by navigation.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    val actions = rememberCatalogActions(container, navigation)
+
+    BackHandler(enabled = nav.canGoBack, onBack = { navigation.back() })
+
+    nav.message?.let { message ->
+        val text = message.text(context)
+        LaunchedEffect(message) {
+            snackbarHostState.showSnackbar(text)
+            navigation.dismissMessage()
+        }
+    }
+
+    LaunchedEffect(incomingLinks, actions) {
+        incomingLinks.collect(actions::openIncomingLink)
+    }
+
+    val session by container.session.state.collectAsStateWithLifecycle()
+    val nowMillis = rememberNowMillis()
+    CompositionLocalProvider(LocalNowMillis provides nowMillis) {
+        // Material 3 adaptativo: barra inferior en compacto, rail a partir del ancho
+        // medio (rotación, multiventana, plegables). El propio armazón consume los
+        // insets de la barra o del rail, así el contenido no los repite.
+        NavigationSuiteScaffold(
+            navigationSuiteItems = { appNavigationItems(nav.tab, navigation::selectTab) },
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            Scaffold(
+                modifier = Modifier.fillMaxSize(),
+                snackbarHost = { SnackbarHost(snackbarHostState) },
+                // Sin el inset superior: cada pantalla lo gestiona (la barra de
+                // aplicación lo lleva dentro; la portada raíz y las fichas van a
+                // sangre bajo la barra de estado).
+                contentWindowInsets = WindowInsets.systemBars.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
+            ) { padding ->
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .padding(padding),
+                ) {
+                    DestinationHost(nav, navigation) { destination ->
+                        when (destination) {
+                            is Destination.Portada -> PortadaScreen(
+                                repository = repository,
+                                history = container.watchHistory,
+                                url = destination.url,
+                                title = destination.title,
+                                session = container.session,
+                                onBack = navigation::pop,
+                                onOpenItem = actions.openItem,
+                                onOpenRow = actions.openRow,
+                                onOpenLive = actions.openLive,
+                                onError = actions.showMessage,
+                            )
+                            is Destination.Module -> ModuleScreen(
+                                repository = repository,
+                                history = container.watchHistory,
+                                url = destination.url,
+                                title = destination.title,
+                                layout = destination.layout,
+                                size = destination.size,
+                                onBack = navigation::pop,
+                                onOpenItem = actions.openItem,
+                                onError = actions.showMessage,
+                            )
+                            is Destination.Program -> ProgramScreen(
+                                repository = repository,
+                                history = container.watchHistory,
+                                item = destination.item,
+                                onBack = navigation::pop,
+                                onPlay = { item, restart -> actions.play(item, restart = restart) },
+                                onOpenItem = actions.openItem,
+                                onShare = context::shareLink,
+                                onError = actions.showMessage,
+                                onOpenTag = { tag -> actions.openItem(tag.toItem()) },
+                            )
+                            is Destination.Video -> VideoScreen(
+                                repository = repository,
+                                history = container.watchHistory,
+                                item = destination.item,
+                                signedIn = session is SessionState.SignedIn,
+                                onBack = navigation::pop,
+                                onPlay = { item, restart, startOver -> actions.play(item, restart = restart, startOver = startOver) },
+                                onOpenTag = { tag -> actions.openItem(tag.toItem()) },
+                                onOpenItem = actions.openItem,
+                                onShare = context::shareLink,
+                                onError = actions.showMessage,
+                            )
+                            is Destination.Programming -> ProgrammingScreen(
+                                repository = repository,
+                                channelId = destination.channelId,
+                                title = destination.title,
+                                onBack = navigation::pop,
+                                onPlayLive = actions.openLive,
+                                onOpenItem = actions.openItem,
+                                onError = actions.showMessage,
+                            )
+                            GlobalDestination.Settings -> SettingsScreen(
+                                app = container,
+                                onBack = navigation::pop,
+                                onMessage = actions.showMessage,
+                            )
+                            null -> TabRoot(
+                                tab = nav.tab,
+                                container = container,
+                                actions = actions,
+                                onOpenProgramming = actions.openProgramming,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Raíz de cada pestaña, cuando no hay ningún destino apilado. */
+@Composable
+private fun TabRoot(
+    tab: Tab,
+    container: AppContainer,
+    actions: es.libretres.ui.CatalogActions,
+    onOpenProgramming: (String, String) -> Unit,
+) {
+    when (tab) {
+        Tab.HOME -> PortadaScreen(
+            repository = container.catalogRepository,
+            history = container.watchHistory,
+            url = AtresplayerUrls.HOME,
+            title = stringResource(R.string.tab_home),
+            showLocalHistory = true,
+            immersive = true,
+            session = container.session,
+            onOpenSettings = actions.openSettings,
+            onBack = null,
+            onOpenItem = actions.openItem,
+            onOpenRow = actions.openRow,
+            onOpenLive = actions.openLive,
+            onError = actions.showMessage,
+        )
+        Tab.LIVE -> LiveScreen(
+            repository = container.catalogRepository,
+            onPlay = actions.playItem,
+            onOpenProgramming = onOpenProgramming,
+            onError = actions.showMessage,
+        )
+        Tab.SEARCH -> SearchScreen(
+            repository = container.catalogRepository,
+            history = container.watchHistory,
+            onOpenItem = actions.openItem,
+            onError = actions.showMessage,
+        )
+        Tab.EXPLORE -> ExploreScreen(
+            repository = container.catalogRepository,
+            onOpenSettings = actions.openSettings,
+            onOpenEntry = { entry ->
+                if (entry.kind == es.libretres.domain.ContentKind.CHANNEL) {
+                    actions.openLive(entry.id, entry.title)
+                } else {
+                    actions.open(entry.toItem())
+                }
+            },
+        )
+    }
+}
+
+
+private fun NavigationSuiteScope.appNavigationItems(selected: Tab, onSelect: (Tab) -> Unit) {
+    TABS.forEach { spec ->
+        item(
+            selected = selected == spec.tab,
+            onClick = { onSelect(spec.tab) },
+            icon = { Icon(spec.icon, contentDescription = null) },
+            label = { Text(stringResource(spec.labelRes)) },
+        )
+    }
+}
