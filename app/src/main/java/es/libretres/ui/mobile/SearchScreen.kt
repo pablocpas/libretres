@@ -1,5 +1,6 @@
 package es.libretres.ui.mobile
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -53,6 +54,8 @@ fun SearchScreen(
     onOpenItem: (CatalogItem) -> Unit,
     onError: (String) -> Unit,
     reselectRequest: Int = 0,
+    /** Lo que se ve antes de escribir: en el móvil, canales y categorías (Explorar). */
+    browse: (@Composable (reselectRequest: Int) -> Unit)? = null,
 ) {
     val screen = rememberSearchScreen(repository, onError)
     SearchContent(
@@ -65,6 +68,7 @@ fun SearchScreen(
         onLoadMore = screen.viewModel::loadMore,
         onOpenItem = onOpenItem,
         reselectRequest = reselectRequest,
+        browse = browse,
     )
 }
 
@@ -79,6 +83,7 @@ internal fun SearchContent(
     onLoadMore: () -> Unit,
     onOpenItem: (CatalogItem) -> Unit,
     reselectRequest: Int = 0,
+    browse: (@Composable (reselectRequest: Int) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -93,6 +98,9 @@ internal fun SearchContent(
     }
     val entries by history.entries.collectAsStateWithLifecycle()
     val progressById = remember(entries) { entries.associateBy { it.item.key } }
+    // Con algo escrito, Atrás borra la búsqueda y vuelve a explorar, como en la app oficial
+    // al vaciar el campo; sin nada escrito, Atrás hace lo de siempre.
+    BackHandler(enabled = browse != null && state.query.isNotEmpty()) { onClear() }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         OutlinedTextField(
             value = state.query,
@@ -114,7 +122,9 @@ internal fun SearchContent(
                 .padding(horizontal = ScreenPadding, vertical = 12.dp)
                 .focusRequester(field),
         )
-        if (state.entities.isNotEmpty()) {
+        // Las pestañas de tipo (Formatos, Capítulos…) son de los resultados: sin búsqueda
+        // no filtran nada, y la app oficial también las esconde.
+        if (state.isTextSearch && state.entities.isNotEmpty()) {
             LazyRow(
                 contentPadding = PaddingValues(horizontal = ScreenPadding),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -135,6 +145,7 @@ internal fun SearchContent(
             LinearProgressIndicator(Modifier.fillMaxWidth())
         }
         when {
+            !state.isTextSearch && browse != null && state.query.isEmpty() -> browse(reselectRequest)
             !state.isTextSearch -> EmptyPanel(
                 message = stringResource(R.string.search_prompt, SearchUiState.MIN_QUERY_LENGTH),
             )

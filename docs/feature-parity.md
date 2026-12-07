@@ -17,7 +17,7 @@ hecha; las que dicen "tests" tienen prueba automatizada.
 | Filas que dependen de la cuenta sin sesión | ✅ | La API responde 401 y la fila desaparece en vez de pintar un error con reintento |
 | Top 10 con su posición | ✅ | `TOP_10` → `RANKED` con el número sobre la imagen |
 | Canales con logo y color | ✅ | `CHANNELS` usa `properties?key=channels`; sin logos, la tarjeta sigue |
-| Menú de categorías y canales | ✅ | Explorar como mosaico de dos columnas: canales con su color y logo, categorías en tarjetas del tema; los últimos 7 días, en pastillas |
+| Menú de categorías y canales | ✅ | En el móvil, dentro de Buscar mientras no se escribe (como el Buscador oficial); en TV, entrada Explorar. Mosaico de dos columnas: canales con su color y logo, categorías en tarjetas del tema; los últimos 7 días, en pastillas |
 | Página de una categoría o género | ✅ | Se pinta como rejilla con scroll infinito, no como un carrusel de un único elemento |
 | Nada que abra un navegador | ✅ | Los ítems sin página interna (noticias, promociones) se filtran en el parser |
 | Subtítulos | ✅ | Apagados por defecto; se activan en ajustes (las pistas del manifiesto venían marcadas como preferentes) |
@@ -78,7 +78,7 @@ hecha; las que dicen "tests" tienen prueba automatizada.
 | Compartir una ficha | ✅ | Título y URL web del ítem |
 | Android TV | ✅ | `NavigationDrawer`, overscan 48/27 dp, foco escalado, mando |
 | Detección de TV y reenvío del intent | ✅ | `MainActivity` → `TvActivity` con el enlace intacto |
-| Ajustes | ✅ | Engranaje en la portada y en Explorar: cuenta, imagen en imagen, subtítulos, calidad máxima, reproducción automática y borrado de caché |
+| Ajustes | ✅ | Engranaje en la portada: cuenta, imagen en imagen, subtítulos, calidad máxima, reproducción automática y borrado de caché |
 | Ajustes como pantalla global | ✅ | No pertenece a ninguna pestaña: se cierra al cambiar de pestaña o con Atrás |
 | Atrás en las pestañas | ✅ | Desde otra pestaña vuelve a Inicio en vez de salir; repetir la pestaña activa vuelve a su raíz |
 | Nombres internos del CMS | ✅ | "Row mosaico - Género - Comedia" se enseña como "Comedia" |

@@ -1,5 +1,7 @@
 package es.libretres.ui.mobile
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,56 +48,38 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import es.libretres.ui.RootReselectionEffect
 
 /**
- * Explorar como el menú de la app oficial, en rejilla adaptativa: dos columnas en
- * móvil compacto y más en tablet o apaisado.
+ * Explorar como el Buscador de la app oficial antes de escribir, en rejilla adaptativa:
+ * dos columnas en móvil compacto y más en tablet o apaisado.
  *
  * - **Canales**: tarjeta del color de marca con el logo en blanco.
  * - **Categorías y últimos 7 días**: accesos con el nombre; las categorías no
  *   publican imagen, así que se pintan con colores del tema en vez de dejar huecos.
  */
 @Composable
-fun ExploreScreen(
+fun ExploreBrowse(
     repository: CatalogRepository,
     onOpenEntry: (ExploreEntry) -> Unit,
-    onOpenSettings: (() -> Unit)? = null,
     reselectRequest: Int = 0,
 ) {
     val screen = rememberExploreScreen(repository)
-    ExploreContent(
-        state = screen.state,
-        onOpenEntry = onOpenEntry,
-        onRetry = screen.viewModel::retry,
-        onOpenSettings = onOpenSettings,
-        reselectRequest = reselectRequest,
-    )
+    val gridState = rememberLazyGridState()
+    RootReselectionEffect(reselectRequest) { gridState.animateScrollToItem(0) }
+    ExploreGrid(screen.state, onOpenEntry, screen.viewModel::retry, gridState, topPadding = 0.dp)
 }
 
+/**
+ * Canales, categorías y últimos 7 días en rejilla: lo que enseña Buscar mientras no se
+ * ha escrito nada, como en la app oficial.
+ */
 @Composable
-internal fun ExploreContent(
+internal fun ExploreGrid(
     state: ExploreUiState,
     onOpenEntry: (ExploreEntry) -> Unit,
     onRetry: () -> Unit,
-    onOpenSettings: (() -> Unit)? = null,
-    reselectRequest: Int = 0,
+    gridState: LazyGridState,
+    topPadding: Dp = 8.dp,
 ) {
     val context = LocalContext.current
-    val gridState = rememberLazyGridState()
-    RootReselectionEffect(reselectRequest) { gridState.animateScrollToItem(0) }
-    Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = ScreenPadding, end = 4.dp, top = 16.dp, bottom = 8.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.tab_explore),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.weight(1f),
-            )
-            onOpenSettings?.let { SettingsIconButton(it) }
-        }
         when {
             state.isLoading && state.sections.isEmpty() -> LoadingPanel()
             state.sections.isEmpty() -> EmptyPanel(
@@ -105,7 +89,7 @@ internal fun ExploreContent(
             else -> LazyVerticalGrid(
                 state = gridState,
                 columns = GridCells.Adaptive(minSize = 160.dp),
-                contentPadding = PaddingValues(start = ScreenPadding, end = ScreenPadding, top = 8.dp, bottom = 32.dp),
+                contentPadding = PaddingValues(start = ScreenPadding, end = ScreenPadding, top = topPadding, bottom = 32.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxSize(),
@@ -151,7 +135,6 @@ internal fun ExploreContent(
                 }
             }
         }
-    }
 }
 
 @Composable

@@ -25,7 +25,8 @@ UI ─> PlaybackRepository ─> PlayerActivity ─> MediaController
   historial y entregar los errores una vez) está en `ui/ScreenStates.kt`, lo
   comparten móvil y TV, y las pantallas solo pintan. Las acciones comunes (abrir
   fichas, reproducir o explicar por qué no, mensajes) están en `CatalogActions`.
-- Navegación propia: cuatro pestañas y una pila de destinos por pestaña en
+- Navegación propia: pestañas (cuatro en el móvil, con Explorar dentro de
+  Buscar; cinco entradas en el menú de la TV) y una pila de destinos por pestaña en
   `NavigationViewModel`. Una librería de navegación no aporta nada con siete
   tipos de destino. Cada entrada de la pila (clave `pestaña/posición`) tiene su
   propio `ViewModelStore`, que se libera al salir de ella; `DestinationHost` la
@@ -160,7 +161,7 @@ La portada raíz se pinta primero desde la copia local (`cachedOnly`), sin esper
 a la red, y después se revalida: las filas que ya estaban conservan su contenido
 y solo cambian si la respuesta difiere. Sin red, esa copia se marca como antigua
 en vez de mostrar un error. El Baseline Profile del módulo `baselineprofile`
-recorre arranque, portada, directos, Explorar, una categoría, Buscar, una ficha y
+recorre arranque, portada, directos, Buscar con sus categorías, una categoría, una búsqueda, una ficha y
 el reproductor; el plugin lo incrusta en el release como `assets/dexopt/baseline.prof`.
 
 ## Qué se muestra y qué no

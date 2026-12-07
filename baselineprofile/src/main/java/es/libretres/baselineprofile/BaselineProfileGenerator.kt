@@ -22,11 +22,11 @@ class BaselineProfileGenerator {
     ) {
         pressHome()
         startActivityAndWait()
-        device.wait(Until.hasObject(By.textContains("Explorar")), 15_000)
+        device.wait(Until.hasObject(By.textContains("Mi lista")), 15_000)
         device.waitForIdle()
     }
 
-    /** Portada, directos, Explorar, una categoría, búsqueda, una ficha y el reproductor. */
+    /** Portada, directos, Buscar con sus categorías, una categoría, búsqueda, una ficha y el reproductor. */
     @Test
     fun criticalUserJourneys() = rule.collect(
         packageName = PACKAGE,
@@ -35,7 +35,7 @@ class BaselineProfileGenerator {
     ) {
         pressHome()
         startActivityAndWait()
-        device.wait(Until.hasObject(By.textContains("Explorar")), 15_000)
+        device.wait(Until.hasObject(By.textContains("Mi lista")), 15_000)
         device.waitForIdle()
 
         // Portada: recorrer filas.
@@ -47,15 +47,16 @@ class BaselineProfileGenerator {
         device.findObject(By.text("Directos"))?.click()
         device.wait(Until.hasObject(By.textContains("Programación")), 15_000)
         device.waitForIdle()
-        // Explorar y una categoría.
-        device.findObject(By.text("Explorar"))?.click()
+        // Buscar sin texto: canales y categorías (Explorar) y una categoría.
+        device.findObject(By.text("Buscar"))?.click()
         device.wait(Until.hasObject(By.textContains("Canales")), 10_000)
         device.findObject(By.textContains("Series"))?.click()
         device.waitForIdle()
         device.swipe(device.displayWidth / 2, device.displayHeight * 3 / 4, device.displayWidth / 2, device.displayHeight / 4, 20)
         device.waitForIdle()
-        // Buscar.
-        device.findObject(By.text("Buscar"))?.click()
+        device.pressBack()
+        // Buscar con texto: resultados y sus pestañas.
+        device.findObject(By.clazz("android.widget.EditText"))?.text = "voz"
         device.wait(Until.hasObject(By.textContains("Capítulos")), 10_000)
         device.findObject(By.textContains("Capítulos"))?.click()
         device.waitForIdle()

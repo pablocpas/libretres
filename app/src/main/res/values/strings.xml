@@ -174,7 +174,6 @@
     <string name="player_error_generic">No se pudo reproducir el contenido</string>
 
     <!-- Seguir viendo y Mi lista -->
-    <string name="action_go_to">Ir a %1$s</string>
     <string name="continue_more_options">Más opciones</string>
     <string name="continue_open_details">Ver ficha</string>
     <string name="continue_remove">Quitar de Seguir viendo</string>

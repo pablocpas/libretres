@@ -56,11 +56,15 @@ import kotlinx.coroutines.flow.emptyFlow
 /** Pestañas de la barra inferior, con su icono y su etiqueta. */
 private data class TabSpec(val tab: Tab, val icon: ImageVector, val labelRes: Int)
 
+/**
+ * Cuatro, como recomienda Material 3 para que los rótulos respiren. Explorar no tiene
+ * pestaña: va dentro de Buscar mientras no se escribe, como en la app oficial (su
+ * Buscador enseña canales y categorías y cambia a resultados al escribir).
+ */
 private val TABS = listOf(
     TabSpec(Tab.HOME, Icons.Filled.Home, R.string.tab_home),
     TabSpec(Tab.LIVE, Icons.Filled.PlayArrow, R.string.tab_live),
     TabSpec(Tab.SEARCH, Icons.Filled.Search, R.string.tab_search),
-    TabSpec(Tab.EXPLORE, Icons.AutoMirrored.Filled.List, R.string.tab_explore),
     TabSpec(Tab.MY_LIST, Icons.Filled.Star, R.string.tab_my_list),
 )
 
@@ -108,6 +112,8 @@ fun MobileApp(
 
     val session by container.session.state.collectAsStateWithLifecycle()
     val nowMillis = rememberNowMillis()
+    // Explorar dejó de ser pestaña en el móvil: quien la tuviera abierta pasa a Buscar.
+    LaunchedEffect(nav.tab) { if (nav.tab == Tab.EXPLORE) navigation.selectTab(Tab.SEARCH) }
     CompositionLocalProvider(LocalNowMillis provides nowMillis) {
         UpdatePrompt(container.updates, onMessage = actions.showMessage)
         // Material 3 adaptativo: barra inferior en compacto, rail a partir del ancho
@@ -245,24 +251,27 @@ private fun TabRoot(
             onError = actions.showMessage,
             reselectRequest = rootRequests.getValue(Tab.LIVE),
         )
-        Tab.SEARCH -> SearchScreen(
+        // Explorar ya no tiene pestaña en el móvil (ver TABS): un estado guardado de antes
+        // que la tuviera abierta cae en Buscar, que la contiene.
+        Tab.SEARCH, Tab.EXPLORE -> SearchScreen(
             repository = container.catalogRepository,
             history = container.watchHistory,
             onOpenItem = actions.openItem,
             onError = actions.showMessage,
             reselectRequest = rootRequests.getValue(Tab.SEARCH),
-        )
-        Tab.EXPLORE -> ExploreScreen(
-            repository = container.catalogRepository,
-            onOpenSettings = actions.openSettings,
-            onOpenEntry = { entry ->
-                if (entry.kind == es.libretres.domain.ContentKind.CHANNEL) {
-                    actions.openLive(entry.id, entry.title)
-                } else {
-                    actions.open(entry.toItem())
-                }
+            browse = { reselect ->
+                ExploreBrowse(
+                    repository = container.catalogRepository,
+                    onOpenEntry = { entry ->
+                        if (entry.kind == es.libretres.domain.ContentKind.CHANNEL) {
+                            actions.openLive(entry.id, entry.title)
+                        } else {
+                            actions.open(entry.toItem())
+                        }
+                    },
+                    reselectRequest = reselect,
+                )
             },
-            reselectRequest = rootRequests.getValue(Tab.EXPLORE),
         )
         Tab.MY_LIST -> MyListScreen(
             favorites = container.favorites,

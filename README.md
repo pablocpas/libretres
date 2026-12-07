@@ -16,8 +16,10 @@ con el que habla, no al producto.
 
 ## Qué hace
 
-- **Inicio, Directos, Buscar y Explorar**: barra inferior Material 3 en el móvil
-  y panel de navegación lateral en la TV.
+- **Inicio, Directos, Buscar y Mi lista**: barra inferior Material 3 en el móvil
+  y panel de navegación lateral en la TV (que además tiene Explorar). Como en la
+  app oficial, Buscar en el móvil enseña canales y categorías mientras no se
+  escribe y cambia a resultados al escribir.
 - **Portadas** con la presentación que dicta cada fila: carrusel destacado,
   pósters verticales, tarjetas apaisadas, cuadradas, mosaicos, canales con su
   logo y color, y "Top 10" con su posición.
@@ -155,7 +157,7 @@ La parte específica de la app se regenera con un emulador o móvil conectado
 ./gradlew :app:generateBaselineProfile
 ```
 
-El generador recorre arranque, portada, directos, Explorar, una categoría,
+El generador recorre arranque, portada, directos, Buscar con sus categorías, una categoría,
 Buscar, una ficha y el reproductor.
 
 ## Web (PWA)
