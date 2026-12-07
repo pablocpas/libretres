@@ -6,6 +6,10 @@
     <string name="tab_live">Directos</string>
     <string name="tab_search">Buscar</string>
     <string name="tab_explore">Explorar</string>
+    <string name="sort_label">Ordenar</string>
+    <string name="sort_popular">Más vistos</string>
+    <string name="sort_latest">Últimos</string>
+    <string name="sort_az">A-Z</string>
     <string name="tab_my_list">Mi lista</string>
 
     <string name="search_hint">Series, programas, películas…</string>

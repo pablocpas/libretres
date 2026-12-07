@@ -262,13 +262,7 @@ private fun TabRoot(
             browse = { reselect ->
                 ExploreBrowse(
                     repository = container.catalogRepository,
-                    onOpenEntry = { entry ->
-                        if (entry.kind == es.libretres.domain.ContentKind.CHANNEL) {
-                            actions.openLive(entry.id, entry.title)
-                        } else {
-                            actions.open(entry.toItem())
-                        }
-                    },
+                    onOpenEntry = actions.openExploreEntry,
                     reselectRequest = reselect,
                 )
             },

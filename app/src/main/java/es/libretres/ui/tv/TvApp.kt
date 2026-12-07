@@ -209,13 +209,7 @@ fun TvApp(container: AppContainer, incomingLinks: Flow<String> = emptyFlow()) {
                             )
                             Tab.EXPLORE -> TvExploreScreen(
                                 repository = repository,
-                                onOpenEntry = { entry ->
-                                    if (entry.kind == es.libretres.domain.ContentKind.CHANNEL) {
-                                        actions.openLive(entry.id, entry.title)
-                                    } else {
-                                        actions.open(entry.toItem())
-                                    }
-                                },
+                                onOpenEntry = actions.openExploreEntry,
                                 reselectRequest = nav.rootRequests.getValue(Tab.EXPLORE),
                             )
                             Tab.MY_LIST -> TvMyListScreen(

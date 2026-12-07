@@ -1,5 +1,8 @@
 package es.libretres.ui.tv
 
+import es.libretres.ui.portadaTitle
+import es.libretres.ui.labelRes
+import es.libretres.domain.SortOrder
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -103,6 +106,7 @@ fun TvPortadaScreen(
         onRetrySection = screen.viewModel::retrySection,
         onRetry = screen.viewModel::refresh,
         onLoadMore = screen.viewModel::loadMore,
+        onSort = screen.viewModel::setSort,
         onResume = onResume,
         onRestart = onRestart,
         onRemoveFromHistory = onRemoveFromHistory,
@@ -121,6 +125,7 @@ internal fun TvPortadaContent(
     onRetrySection: (HomeRow) -> Unit = {},
     onRetry: () -> Unit = {},
     onLoadMore: () -> Unit = {},
+    onSort: (SortOrder) -> Unit = {},
     onResume: (CatalogItem) -> Unit = onOpenItem,
     onRestart: (CatalogItem) -> Unit = onResume,
     onRemoveFromHistory: (CatalogItem) -> Unit = {},
@@ -172,7 +177,9 @@ internal fun TvPortadaContent(
         if (state.sections.any { it.isFocusable }) requestFocusUntilGranted(restoreFocus) { focusPlaced }
     }
 
-    val screenTitle = state.title.ifBlank { title }
+    val screenTitle = portadaTitle(title, state.title)
+    // Otro orden es otra lista: se empieza por arriba.
+    LaunchedEffect(state.gridSort) { if (state.gridSort != null) gridState.scrollToItem(0) }
     when {
         state.isLoading && state.sections.isEmpty() -> TvCenterMessage(stringResource(R.string.state_loading))
         state.sections.isEmpty() -> TvCenterMessage(
@@ -181,6 +188,21 @@ internal fun TvPortadaContent(
         )
         state.gridRow != null -> Column(Modifier.fillMaxSize()) {
             if (screenTitle.isNotBlank()) TvScreenTitle(screenTitle)
+            // El orden de una categoría completa, como «Filtrar» en la app oficial;
+            // el foco empieza en la rejilla y se sube a él con el mando.
+            if (state.sortOptions.isNotEmpty()) {
+                TvLazyRow(
+                    contentPadding = TvRowPadding,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier
+                        .padding(bottom = 8.dp)
+                        .focusRestorer(),
+                ) {
+                    items(state.sortOptions, key = { it.name }) { order ->
+                        TvChoiceButton(stringResource(order.labelRes()), order == state.currentSort) { onSort(order) }
+                    }
+                }
+            }
             TvItemGrid(
                 items = state.gridItems,
                 layout = state.gridRow.layout,

@@ -1,5 +1,6 @@
 package es.libretres.data
 
+import es.libretres.domain.SortOrder
 import es.libretres.domain.AtresplayerUrls
 import es.libretres.domain.CatalogItem
 import es.libretres.domain.CatalogModule
@@ -101,6 +102,8 @@ class AtresplayerJsonParser(
             contentUrl = row.str("href")?.takeIf { it.isNotBlank() },
             hideTitle = row.bool("hideTitle") ?: false,
             subtitle = row.str("subtitle") ?: row.str("description"),
+            sortable = row.bool("sectionCategory") == true,
+            defaultSort = SortOrder.fromQuery(row.str("defaultSortType")),
         )
     }
 

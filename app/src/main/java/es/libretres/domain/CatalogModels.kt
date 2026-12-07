@@ -464,6 +464,22 @@ data class HomeFeed(
     val rows: List<HomeRow>,
 )
 
+/**
+ * Órdenes de una categoría, con el valor de `sortType` que entiende la API. La app
+ * oficial ofrece también Z-A (poco útil) y Recomendados (personalizado: vacío sin
+ * sesión), que aquí no se ofrecen.
+ */
+enum class SortOrder(val query: String) {
+    POPULAR("THE_MOST"),
+    LATEST("THE_LAST"),
+    AZ("AZ"),
+    ;
+
+    companion object {
+        fun fromQuery(query: String?): SortOrder? = entries.firstOrNull { it.query.equals(query, ignoreCase = true) }
+    }
+}
+
 data class HomeRow(
     /** Posición estable dentro de la portada; los títulos pueden repetirse. */
     val id: Int,
@@ -475,7 +491,24 @@ data class HomeRow(
     val hideTitle: Boolean = false,
     /** Rótulo pequeño sobre el título ("Series", "Cine"…). */
     val subtitle: String? = null,
+    /**
+     * Fila con todo el catálogo de una categoría (`sectionCategory`): la API la ordena
+     * con `sortType`, y la app oficial ofrece ese orden con su botón «Filtrar».
+     */
+    val sortable: Boolean = false,
+    /** Orden con el que la publica la API (`defaultSortType`), si lo dice. */
+    val defaultSort: SortOrder? = null,
 ) {
+    /** La misma fila en otro orden; `null` si no se puede ordenar. */
+    fun sortedUrl(order: SortOrder): String? {
+        val url = contentUrl?.takeIf { sortable } ?: return null
+        return if (Regex("[?&]sortType=").containsMatchIn(url)) {
+            url.replace(Regex("sortType=[^&]*"), "sortType=${order.query}")
+        } else {
+            url + (if ('?' in url) "&" else "?") + "sortType=${order.query}"
+        }
+    }
+
     /** Se puede pintar: tiene una fuente remota admitida. */
     val isRenderable: Boolean get() = contentUrl != null
 

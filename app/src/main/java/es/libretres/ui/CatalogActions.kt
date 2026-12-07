@@ -126,6 +126,22 @@ class CatalogActions(
         play(CatalogItem(id = id, title = title, kind = ContentKind.LIVE))
     }
 
+    /**
+     * Una entrada de Explorar. Un canal abre su portada (destacados, «En directo»,
+     * últimos capítulos…), como en el Buscador de la app oficial; sin página, su directo.
+     */
+    val openExploreEntry: (es.libretres.domain.ExploreEntry) -> Unit = { entry ->
+        if (entry.kind == ContentKind.CHANNEL) {
+            if (entry.contentUrl.isNotBlank()) {
+                navigation.push(Destination.Portada(entry.contentUrl, entry.title))
+            } else {
+                openLive(entry.id, entry.title)
+            }
+        } else {
+            open(entry.toItem())
+        }
+    }
+
     val openProgramming: (channelId: String, title: String) -> Unit = { id, title ->
         navigation.push(Destination.Programming(id, title))
     }

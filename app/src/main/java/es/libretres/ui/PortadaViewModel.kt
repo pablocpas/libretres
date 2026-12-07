@@ -1,5 +1,6 @@
 package es.libretres.ui
 
+import es.libretres.domain.SortOrder
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import es.libretres.data.CatalogRepository
@@ -42,6 +43,8 @@ data class PortadaUiState(
      * una rejilla con el mismo scroll infinito que "Ver todo".
      */
     val gridRow: HomeRow? = null,
+    /** Orden elegido para la rejilla; `null` es el que publica la API. */
+    val gridSort: SortOrder? = null,
     val gridPage: Int = 0,
     val gridTotalPages: Int = 0,
     val isLoadingMore: Boolean = false,
@@ -61,6 +64,18 @@ data class PortadaUiState(
             .orEmpty()
 
     val gridHasMore: Boolean get() = gridTotalPages > 0 && gridPage < gridTotalPages
+
+    /** Órdenes que admite la rejilla: los de una categoría completa, o ninguno. */
+    val sortOptions: List<SortOrder>
+        get() = if (gridRow?.sortable == true) SortOrder.entries else emptyList()
+
+    /** El orden que se ve ahora: el elegido o, si no, el de la API (más vistos). */
+    val currentSort: SortOrder
+        get() = gridSort ?: gridRow?.defaultSort ?: SortOrder.POPULAR
+
+    /** URL de la rejilla en el orden elegido. */
+    val gridUrl: String?
+        get() = gridRow?.let { row -> gridSort?.let(row::sortedUrl) ?: row.contentUrl }
 }
 
 /**
@@ -230,16 +245,39 @@ class PortadaViewModel(
         }
     }
 
+    /**
+     * Cambia el orden de la rejilla: vuelve a la primera página en el orden nuevo. Lo
+     * que llegue tarde del orden anterior se descarta (ver [loadSection] y [loadMore]).
+     */
+    fun setSort(order: SortOrder) {
+        val state = mutableUiState.value
+        val row = state.gridRow ?: return
+        if (!row.sortable || order == state.currentSort) return
+        val scope = rowScope.current ?: return
+        mutableUiState.update { ui ->
+            ui.copy(
+                gridSort = order,
+                gridPage = 0,
+                gridTotalPages = 0,
+                isLoadingMore = false,
+                sections = ui.sections.map { if (it.row.id == row.id) it.copy(state = SectionState.Loading) else it },
+            )
+        }
+        scope.launch { loadSection(row, forceRefresh = false) }
+    }
+
     /** Siguiente página de la rejilla (páginas de una sola fila). */
     fun loadMore() {
         val state = mutableUiState.value
-        val url = state.gridRow?.contentUrl ?: return
+        val url = state.gridUrl ?: return
         if (!state.gridHasMore || state.isLoadingMore) return
         val scope = rowScope.current ?: return
         mutableUiState.update { it.copy(isLoadingMore = true) }
         scope.launch {
             try {
                 val page = repository.loadModulePage(url, state.gridPage + 1)
+                // Si entretanto se cambió el orden, esta página es de otra lista.
+                if (mutableUiState.value.gridUrl != url) return@launch
                 mutableUiState.update { ui ->
                     val rowId = ui.gridRow?.id
                     ui.copy(
@@ -273,8 +311,11 @@ class PortadaViewModel(
         val state = sectionLoads.withPermit {
             try {
                 if (row.contentUrl != null && row.contentUrl == gridRowUrl) {
-                    // La primera página se pide paginada para conocer el total.
-                    val page = repository.loadModulePage(row.contentUrl, 0, forceRefresh)
+                    // La primera página se pide paginada para conocer el total, y en el
+                    // orden elegido; si cambia mientras llega, esta respuesta sobra.
+                    val url = mutableUiState.value.gridUrl ?: row.contentUrl
+                    val page = repository.loadModulePage(url, 0, forceRefresh)
+                    if (mutableUiState.value.gridUrl != url) return
                     title = row.title
                     mutableUiState.update {
                         it.copy(gridPage = page.value.page, gridTotalPages = page.value.totalPages)

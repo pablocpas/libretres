@@ -194,3 +194,20 @@ fun formatBytes(bytes: Long): String = when {
     bytes >= 1L shl 10 -> "%d KB".format(bytes / 1024)
     else -> "$bytes B"
 }
+
+/** Rótulo de un orden de categoría, como en la app oficial. */
+@androidx.annotation.StringRes
+fun es.libretres.domain.SortOrder.labelRes(): Int = when (this) {
+    es.libretres.domain.SortOrder.POPULAR -> es.libretres.R.string.sort_popular
+    es.libretres.domain.SortOrder.LATEST -> es.libretres.R.string.sort_latest
+    es.libretres.domain.SortOrder.AZ -> es.libretres.R.string.sort_az
+}
+
+/**
+ * Título de una portada abierta desde la app: el nombre que se tocó («Series»), como en
+ * la app oficial. La API titula las categorías con la marca delante («atresplayer
+ * Series»); sin nombre de origen (un enlace), se usa el suyo sin la marca.
+ */
+fun portadaTitle(requested: String, fromApi: String): String =
+    requested.trim().ifBlank { fromApi.trim().removePrefix("atresplayer ").trim() }
+

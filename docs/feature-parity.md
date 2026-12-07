@@ -19,6 +19,8 @@ hecha; las que dicen "tests" tienen prueba automatizada.
 | Canales con logo y color | ✅ | `CHANNELS` usa `properties?key=channels`; sin logos, la tarjeta sigue |
 | Menú de categorías y canales | ✅ | En el móvil, dentro de Buscar mientras no se escribe (como el Buscador oficial); en TV, entrada Explorar. Mosaico de dos columnas: canales con su color y logo, categorías en tarjetas del tema; los últimos 7 días, en pastillas |
 | Página de una categoría o género | ✅ | Se pinta como rejilla con scroll infinito, no como un carrusel de un único elemento |
+| Orden de una categoría («Filtrar») | ✅ | Más vistos, Últimos y A-Z sobre la rejilla (`sortType` de la fila `sectionCategory`). Z-A y Recomendados no: el primero aporta poco y el segundo es personalizado y sale vacío sin sesión |
+| Portada de un canal desde Explorar | ✅ | Como el Buscador oficial (`ChannelV2Activity`): destacados, «En directo», últimos capítulos… En Directos y en las filas de canales, tocar uno sigue reproduciendo su directo |
 | Nada que abra un navegador | ✅ | Los ítems sin página interna (noticias, promociones) se filtran en el parser |
 | Subtítulos | ✅ | Apagados por defecto; se activan en ajustes (las pistas del manifiesto venían marcadas como preferentes) |
 | Cambio de altura de una fila | ✅ | `animateItem()`: cuando una tarjeta pasa de una a dos líneas, la fila recoloca suavemente lo de abajo |
@@ -109,7 +111,7 @@ hecha; las que dicen "tests" tienen prueba automatizada.
 | Ficha de un episodio encabezada por el programa | ✅ | "El Hormiguero" en el encabezado y en el título, con el episodio debajo, como el layout oficial |
 | Géneros del episodio | ✅ | La página los publica como lista (`genres`): se ven todos |
 | "T1 E8" y año de producción | ✅ | `seasonEpNumber` cuando la API lo da, si no se compone; `productionYear` en la ficha |
-| Marca de la app en la portada | ✅ | La cabecera dice LibreTres; el título de la página de la API sólo se usa en portadas de canal o categoría |
+| Marca de la app en la portada | ✅ | La cabecera dice LibreTres; en una categoría o un canal se titula con el nombre que se tocó («Series», no «atresplayer Series») |
 | Clasificación por edades legible | ✅ | `PLUS_12` → `+12`, `TP` y `X` se respetan; un código nuevo se enseña tal cual |
 
 ## Rendimiento y calidad

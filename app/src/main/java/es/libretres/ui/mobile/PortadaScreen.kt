@@ -1,5 +1,14 @@
 package es.libretres.ui.mobile
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.material3.FilterChip
+import es.libretres.ui.portadaTitle
+import es.libretres.ui.labelRes
+import es.libretres.domain.SortOrder
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.animation.fadeIn
@@ -103,6 +112,7 @@ fun PortadaScreen(
         onRetrySection = screen.viewModel::retrySection,
         onRetry = screen.viewModel::refresh,
         onLoadMore = screen.viewModel::loadMore,
+        onSort = screen.viewModel::setSort,
         reselectRequest = reselectRequest,
         onResume = onResume,
         onRestart = onRestart,
@@ -125,6 +135,7 @@ internal fun PortadaContent(
     onRetrySection: (es.libretres.domain.HomeRow) -> Unit,
     onRetry: () -> Unit,
     onLoadMore: () -> Unit = {},
+    onSort: (SortOrder) -> Unit = {},
     reselectRequest: Int = 0,
     onResume: (CatalogItem) -> Unit = onOpenItem,
     onRestart: (CatalogItem) -> Unit = onResume,
@@ -132,14 +143,15 @@ internal fun PortadaContent(
 ) {
     val context = LocalContext.current
     // La portada raíz publica como título el nombre del servicio ("atresplayer");
-    // aquí se enseña el de la app. En una portada de canal o categoría sí vale el
-    // título de la API, que es el que describe lo que se está viendo.
-    val screenTitle = if (immersive) stringResource(R.string.app_name) else state.title.ifBlank { title }
+    // aquí se enseña el de la app. En un canal o una categoría, el nombre que se tocó.
+    val screenTitle = if (immersive) stringResource(R.string.app_name) else portadaTitle(title, state.title)
     val listState = rememberLazyListState()
     val gridState = rememberLazyGridState()
     RootReselectionEffect(reselectRequest) {
         if (state.gridRow != null) gridState.animateScrollToItem(0) else listState.animateScrollToItem(0)
     }
+    // Otro orden es otra lista: se empieza por arriba.
+    LaunchedEffect(state.gridSort) { if (state.gridSort != null) gridState.scrollToItem(0) }
     val showBrand by remember {
         derivedStateOf { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset < 200 }
     }
@@ -168,15 +180,33 @@ internal fun PortadaContent(
                 )
                 // Una página con una sola fila (una categoría, un género) se ve mucho mejor
                 // como rejilla que como un carrusel de un único elemento que hay que arrastrar.
-                gridRow != null -> CatalogGrid(
-                    items = state.gridItems,
-                    layout = gridRow.layout.gridLayout,
-                    onOpen = onOpenItem,
-                    isLoadingMore = state.isLoadingMore,
-                    hasMore = state.gridHasMore,
-                    onLoadMore = onLoadMore,
-                    gridState = gridState,
-                )
+                gridRow != null -> Column(Modifier.fillMaxSize()) {
+                    if (state.sortOptions.isNotEmpty()) {
+                        SortChips(state.sortOptions, state.currentSort, onSort)
+                    }
+                    val gridSection = state.sections.firstOrNull { it.row.id == gridRow.id }?.state
+                    when {
+                        gridSection is SectionState.Failed -> EmptyPanel(
+                            message = gridSection.error.text(context),
+                            onRetry = { onRetrySection(gridRow) },
+                        )
+                        gridSection is SectionState.Loading -> LoadingPanel()
+                        // Una lista vacía desaparece de `sections`: se dice en vez de cargar sin fin.
+                        state.gridItems.isEmpty() -> EmptyPanel(
+                            message = stringResource(R.string.state_empty_module),
+                            onRetry = onRetry,
+                        )
+                        else -> CatalogGrid(
+                            items = state.gridItems,
+                            layout = gridRow.layout.gridLayout,
+                            onOpen = onOpenItem,
+                            isLoadingMore = state.isLoadingMore,
+                            hasMore = state.gridHasMore,
+                            onLoadMore = onLoadMore,
+                            gridState = gridState,
+                        )
+                    }
+                }
                 else -> {
                     val hero = state.sections.firstOrNull { it.row.layout == RowLayout.HERO }
                         ?.takeIf { it.state !is SectionState.Failed }
@@ -429,3 +459,28 @@ internal fun SectionRetry(
         }
     }
 }
+
+/**
+ * Orden de una categoría completa: Más vistos, Últimos o A-Z. En la app oficial está
+ * tras el botón «Filtrar»; aquí, a la vista, como pastillas de una sola elección.
+ */
+@Composable
+private fun SortChips(options: List<SortOrder>, selected: SortOrder, onSelect: (SortOrder) -> Unit) {
+    val label = stringResource(R.string.sort_label)
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = ScreenPadding),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics { contentDescription = label },
+    ) {
+        items(options, key = { it.name }) { order ->
+            FilterChip(
+                selected = order == selected,
+                onClick = { onSelect(order) },
+                label = { Text(stringResource(order.labelRes())) },
+            )
+        }
+    }
+}
+

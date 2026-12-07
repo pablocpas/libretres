@@ -70,7 +70,11 @@ class FakeCatalogRepository : CatalogRepository {
         return respond(url, module)
     }
 
+    /** Se ejecuta antes de responder una página: permite retener una respuesta y probar carreras. */
+    var beforePage: (suspend (url: String) -> Unit)? = null
+
     override suspend fun loadModulePage(url: String, page: Int, forceRefresh: Boolean): CatalogLoad<CatalogPage> {
+        beforePage?.invoke(url)
         val items = pageItems[url] ?: emptyList()
         val totalPages = if (items.isEmpty()) 0 else 2
         return respond(url, CatalogPage(items, page, totalPages), requestKey = "$url#page=$page")
