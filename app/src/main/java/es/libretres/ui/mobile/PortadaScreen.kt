@@ -1,5 +1,7 @@
 package es.libretres.ui.mobile
 
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -142,11 +144,13 @@ internal fun PortadaContent(
         derivedStateOf { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset < 200 }
     }
 
-    Column(Modifier.fillMaxSize()) {
+    val topBarScroll = TopAppBarDefaults.pinnedScrollBehavior()
+    Column(Modifier.fillMaxSize().nestedScroll(topBarScroll.nestedScrollConnection)) {
         if (!immersive) {
             ScreenTopBar(
                 title = screenTitle,
                 onBack = onBack,
+                scrollBehavior = topBarScroll,
                 actions = { onOpenSettings?.let { SettingsIconButton(it) } },
             )
         }

@@ -1,5 +1,7 @@
 package es.libretres.ui.mobile
 
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -79,8 +81,9 @@ internal fun LiveContent(
     val now = LocalNowMillis.current
     val listState = rememberLazyListState()
     RootReselectionEffect(reselectRequest) { listState.animateScrollToItem(0) }
-    Column(Modifier.fillMaxSize()) {
-        ScreenTopBar(title = stringResource(R.string.tab_live))
+    val topBarScroll = TopAppBarDefaults.pinnedScrollBehavior()
+    Column(Modifier.fillMaxSize().nestedScroll(topBarScroll.nestedScrollConnection)) {
+        ScreenTopBar(title = stringResource(R.string.tab_live), scrollBehavior = topBarScroll)
         if (state.isStale) StaleBanner()
         PullToRefreshBox(
             isRefreshing = state.isRefreshing,

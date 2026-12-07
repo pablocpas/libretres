@@ -1,5 +1,9 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package es.libretres.ui.mobile
 
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -98,8 +102,9 @@ internal fun SettingsContent(
     onCheckUpdates: () -> Unit = {},
 ) {
     val itemColors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background)
-    Column(Modifier.fillMaxSize()) {
-        ScreenTopBar(title = stringResource(R.string.settings_title), onBack = onBack)
+    val topBarScroll = TopAppBarDefaults.pinnedScrollBehavior()
+    Column(Modifier.fillMaxSize().nestedScroll(topBarScroll.nestedScrollConnection)) {
+        ScreenTopBar(title = stringResource(R.string.settings_title), onBack = onBack, scrollBehavior = topBarScroll)
         Column(
             Modifier
                 .weight(1f)

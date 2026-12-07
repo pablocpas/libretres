@@ -1,5 +1,9 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package es.libretres.ui.mobile
 
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -77,8 +81,9 @@ internal fun ProgrammingContent(
             if (currentIndex > 0) listState.scrollToItem(currentIndex)
         }
     }
-    Column(Modifier.fillMaxSize()) {
-        ScreenTopBar(title = stringResource(R.string.programming_title, state.title), onBack = onBack)
+    val topBarScroll = TopAppBarDefaults.pinnedScrollBehavior()
+    Column(Modifier.fillMaxSize().nestedScroll(topBarScroll.nestedScrollConnection)) {
+        ScreenTopBar(title = stringResource(R.string.programming_title, state.title), onBack = onBack, scrollBehavior = topBarScroll)
         LazyRow(
             contentPadding = PaddingValues(horizontal = ScreenPadding, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),

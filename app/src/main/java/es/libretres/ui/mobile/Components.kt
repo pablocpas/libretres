@@ -1,5 +1,7 @@
 package es.libretres.ui.mobile
 
+import androidx.compose.material3.TopAppBarScrollBehavior
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -106,10 +108,17 @@ internal fun cardWidth(layout: RowLayout, size: RowSize): Dp = when (layout) {
 internal fun ScreenTopBar(
     title: String,
     onBack: (() -> Unit)? = null,
+    /** Con él, la barra se funde con la página en reposo y se tiñe al desplazar, como en las fichas. */
+    scrollBehavior: TopAppBarScrollBehavior? = null,
     actions: @Composable () -> Unit = {},
 ) {
     TopAppBar(
         title = { Text(text = title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = MaterialTheme.colorScheme.background,
+            scrolledContainerColor = MaterialTheme.colorScheme.surface,
+        ),
+        scrollBehavior = scrollBehavior,
         navigationIcon = {
             if (onBack != null) {
                 IconButton(onClick = onBack) {

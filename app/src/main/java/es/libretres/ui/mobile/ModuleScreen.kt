@@ -1,5 +1,7 @@
 package es.libretres.ui.mobile
 
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -53,8 +55,9 @@ fun ModuleScreen(
     val entries by history.entries.collectAsStateWithLifecycle()
     val progressById = remember(entries) { entries.associateBy { it.item.key } }
 
-    Column(Modifier.fillMaxSize()) {
-        ScreenTopBar(title = state.title.ifBlank { title }, onBack = onBack)
+    val topBarScroll = TopAppBarDefaults.pinnedScrollBehavior()
+    Column(Modifier.fillMaxSize().nestedScroll(topBarScroll.nestedScrollConnection)) {
+        ScreenTopBar(title = state.title.ifBlank { title }, onBack = onBack, scrollBehavior = topBarScroll)
         if (state.isStale) StaleBanner()
         PullToRefreshBox(
             isRefreshing = state.isRefreshing,
