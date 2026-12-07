@@ -175,8 +175,9 @@ La portada raíz se pinta primero desde la copia local (`cachedOnly`), sin esper
 a la red, y después se revalida: las filas que ya estaban conservan su contenido
 y solo cambian si la respuesta difiere. Sin red, esa copia se marca como antigua
 en vez de mostrar un error. El Baseline Profile del módulo `baselineprofile`
-recorre arranque, portada, directos, Buscar con sus categorías, una categoría, una búsqueda, una ficha y
-el reproductor; el plugin lo incrusta en el release como `assets/dexopt/baseline.prof`.
+recorre arranque, portada, directos, Buscar con sus categorías, una categoría, una búsqueda, una ficha
+con sus pestañas y el reproductor; el plugin lo incrusta en el release como
+`assets/dexopt/baseline.prof`, y el de arranque ordena el DEX.
 
 ## Qué se muestra y qué no
 

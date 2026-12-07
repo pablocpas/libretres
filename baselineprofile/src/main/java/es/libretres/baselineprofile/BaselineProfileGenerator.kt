@@ -26,7 +26,7 @@ class BaselineProfileGenerator {
         device.waitForIdle()
     }
 
-    /** Portada, directos, Buscar con sus categorías, una categoría, búsqueda, una ficha y el reproductor. */
+    /** Portada, directos, Buscar con sus categorías, una categoría, búsqueda, una ficha con sus pestañas y el reproductor. */
     @Test
     fun criticalUserJourneys() = rule.collect(
         packageName = PACKAGE,
@@ -60,14 +60,34 @@ class BaselineProfileGenerator {
         device.wait(Until.hasObject(By.textContains("Capítulos")), 10_000)
         device.findObject(By.textContains("Capítulos"))?.click()
         device.waitForIdle()
-        // Ficha y reproductor mediante un enlace estable: no dependemos del orden
+        // Ficha y reproductor mediante un programa estable: no dependemos del orden
         // cambiante de las tarjetas editoriales.
         device.executeShellCommand(
             "am start -W -a android.intent.action.VIEW -d $PROGRAM_DEEP_LINK $PACKAGE/.ui.mobile.MainActivity",
         )
         device.wait(Until.hasObject(By.textContains("Reproducir")), 15_000)
+        // La ficha carga capítulos, más vídeos y detalles por separado: se recorren sus
+        // pestañas para que entren en el perfil, no solo la cabecera y el reproductor.
+        for (tab in listOf("Más vídeos", "Detalles", "Capítulos")) {
+            device.wait(Until.hasObject(By.text(tab)), 10_000)
+            device.findObject(By.text(tab))?.click()
+            device.waitForIdle()
+            device.swipe(device.displayWidth / 2, device.displayHeight * 3 / 4, device.displayWidth / 2, device.displayHeight / 3, 15)
+            device.waitForIdle()
+        }
+        repeat(2) {
+            device.swipe(device.displayWidth / 2, device.displayHeight / 3, device.displayWidth / 2, device.displayHeight * 3 / 4, 15)
+            device.waitForIdle()
+        }
+        device.wait(Until.hasObject(By.textContains("Reproducir")), 10_000)
+        // waitForIdle no espera a la inercia de la lista: un toque mientras aún se
+        // desplaza solo la frena y no pulsa el botón.
+        Thread.sleep(1_500)
         device.findObject(By.textContains("Reproducir"))?.click()
-        device.wait(Until.hasObject(By.res(PACKAGE, "player_settings")), 15_000)
+        // El marco de vídeo siempre está; los controles se ocultan solos a los pocos segundos.
+        check(device.wait(Until.hasObject(By.res(PACKAGE, "exo_content_frame")), 15_000)) {
+            "El recorrido no ha llegado al reproductor"
+        }
         Thread.sleep(6_000)
         device.pressBack()
         device.waitForIdle()
@@ -75,6 +95,6 @@ class BaselineProfileGenerator {
 
     private companion object {
         const val PACKAGE = "es.libretres"
-        const val PROGRAM_DEEP_LINK = "https://www.atresplayer.com/programas/"
+        const val PROGRAM_DEEP_LINK = "https://www.atresplayer.com/antena3/programas/el-hormiguero/"
     }
 }

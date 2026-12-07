@@ -147,18 +147,19 @@ app instalada.
 ### Baseline Profile
 
 El release incluye un Baseline Profile
-(`app/src/release/generated/baselineProfiles/`) con los caminos calientes de
-framework, Compose y Media3 que comparte con cualquier app de este tipo, así que
-el arranque en frío y los primeros scrolls son más rápidos desde la instalación.
-La parte específica de la app se regenera con un emulador o móvil conectado
-(imagen `google_apis` o `aosp`, con `adb root`):
+(`app/src/release/generated/baselineProfiles/`), generado con la propia app: el
+arranque en frío, los primeros scrolls y las pantallas principales van
+precompilados desde la instalación. Se regenera con un móvil o emulador
+conectado (Android 13 o posterior, sin root):
 
 ```bash
 ./gradlew :app:generateBaselineProfile
 ```
 
 El generador recorre arranque, portada, directos, Buscar con sus categorías, una categoría,
-Buscar, una ficha y el reproductor.
+una búsqueda, una ficha con sus pestañas y el reproductor. Si la app ya está
+instalada, `-Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true` evita
+que Gradle la desinstale al acabar (y con ella sus datos).
 
 ## Web (PWA)
 
