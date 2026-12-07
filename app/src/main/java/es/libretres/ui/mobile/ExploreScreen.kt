@@ -80,61 +80,61 @@ internal fun ExploreGrid(
     topPadding: Dp = 8.dp,
 ) {
     val context = LocalContext.current
-        when {
-            state.isLoading && state.sections.isEmpty() -> LoadingPanel()
-            state.sections.isEmpty() -> EmptyPanel(
-                message = state.error?.text(context) ?: stringResource(R.string.state_empty_module),
-                onRetry = onRetry,
-            )
-            else -> LazyVerticalGrid(
-                state = gridState,
-                columns = GridCells.Adaptive(minSize = 160.dp),
-                contentPadding = PaddingValues(start = ScreenPadding, end = ScreenPadding, top = topPadding, bottom = 32.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                state.sections.forEachIndexed { sectionIndex, section ->
-                    if (section.entries.isEmpty()) return@forEachIndexed
-                    item(key = "header-$sectionIndex-${section.title}", span = { GridItemSpan(maxLineSpan) }, contentType = "header") {
-                        Text(
-                            text = section.title,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(top = if (sectionIndex == 0) 4.dp else 12.dp, bottom = 4.dp),
+    when {
+        state.isLoading && state.sections.isEmpty() -> LoadingPanel()
+        state.sections.isEmpty() -> EmptyPanel(
+            message = state.error?.text(context) ?: stringResource(R.string.state_empty_module),
+            onRetry = onRetry,
+        )
+        else -> LazyVerticalGrid(
+            state = gridState,
+            columns = GridCells.Adaptive(minSize = 160.dp),
+            contentPadding = PaddingValues(start = ScreenPadding, end = ScreenPadding, top = topPadding, bottom = 32.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            state.sections.forEachIndexed { sectionIndex, section ->
+                if (section.entries.isEmpty()) return@forEachIndexed
+                item(key = "header-$sectionIndex-${section.title}", span = { GridItemSpan(maxLineSpan) }, contentType = "header") {
+                    Text(
+                        text = section.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(top = if (sectionIndex == 0) 4.dp else 12.dp, bottom = 4.dp),
+                    )
+                }
+                when (section.kind) {
+                    ExploreSectionKind.CHANNELS -> itemsIndexed(
+                        items = section.entries,
+                        key = { _, entry -> "$sectionIndex/ch/${entry.id}" },
+                        contentType = { _, _ -> "channel" },
+                    ) { _, entry ->
+                        ChannelTile(
+                            title = entry.title,
+                            channel = state.channels[entry.id],
+                            onClick = { onOpenEntry(entry) },
                         )
                     }
-                    when (section.kind) {
-                        ExploreSectionKind.CHANNELS -> itemsIndexed(
-                            items = section.entries,
-                            key = { _, entry -> "$sectionIndex/ch/${entry.id}" },
-                            contentType = { _, _ -> "channel" },
-                        ) { _, entry ->
-                            ChannelTile(
-                                title = entry.title,
-                                channel = state.channels[entry.id],
-                                onClick = { onOpenEntry(entry) },
-                            )
-                        }
-                        ExploreSectionKind.CATEGORIES -> itemsIndexed(
-                            items = section.entries,
-                            key = { _, entry -> "$sectionIndex/cat/${entry.id}" },
-                            contentType = { _, _ -> "category" },
-                        ) { index, entry ->
-                            CategoryTile(entry.title, tone = index) { onOpenEntry(entry) }
-                        }
-                        // "Últimos 7 días" son muchos canales: en pastillas ocupa menos
-                        // y se lee mejor que en tarjetas grandes.
-                        ExploreSectionKind.U7D -> item(
-                            key = "chips-$sectionIndex-${section.title}",
-                            span = { GridItemSpan(maxLineSpan) },
-                        ) {
-                            ChipRow(section.entries, onOpenEntry)
-                        }
+                    ExploreSectionKind.CATEGORIES -> itemsIndexed(
+                        items = section.entries,
+                        key = { _, entry -> "$sectionIndex/cat/${entry.id}" },
+                        contentType = { _, _ -> "category" },
+                    ) { index, entry ->
+                        CategoryTile(entry.title, tone = index) { onOpenEntry(entry) }
+                    }
+                    // "Últimos 7 días" son muchos canales: en pastillas ocupa menos
+                    // y se lee mejor que en tarjetas grandes.
+                    ExploreSectionKind.U7D -> item(
+                        key = "chips-$sectionIndex-${section.title}",
+                        span = { GridItemSpan(maxLineSpan) },
+                    ) {
+                        ChipRow(section.entries, onOpenEntry)
                     }
                 }
             }
         }
+    }
 }
 
 @Composable
