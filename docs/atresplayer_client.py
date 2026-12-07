@@ -10,7 +10,7 @@ import urllib.parse
 import urllib.request
 
 API = "https://api.atresplayer.com/"
-UA = "atresplayer-native-android-5.32.2"
+UA = "atresplayer-native-android-5.33.1"
 HOME_CHANNEL = "5a6b32667ed1a834493ec03b"
 
 

@@ -17,13 +17,13 @@ los detalles del APK y las comprobaciones en vivo, está en
 | `nogeovod-fy` / `voddash-fy`.atresmedia.com | manifiestos VOD (HLS / DASH) |
 | `atres-live.atresmedia.com` | manifiestos de directo |
 
-Cabeceras `User-Agent` iguales a las de la app oficial 5.32.2 en cada tipo de
+Cabeceras `User-Agent` iguales a las de la app oficial (versión vigente, 5.33.1) en cada tipo de
 petición (`OfficialClient`):
 
 | Peticiones | User-Agent |
 | --- | --- |
-| API y cuentas | `atresplayer-native-android-5.32.2` |
-| Manifiestos y segmentos de vídeo | `PlayerTransversalA3Media/5.32.2 (Linux;Android <versión>) AndroidXMedia3/1.8.0` |
+| API y cuentas | `atresplayer-native-android-5.33.1` |
+| Manifiestos y segmentos de vídeo | `PlayerTransversalA3Media/5.33.1 (Linux;Android <versión>) AndroidXMedia3/1.8.0` |
 | Imágenes | el `http.agent` del sistema (`Dalvik/2.1.0 (Linux; U; Android …)`) |
 
 No hay `Authorization`: el catálogo gratuito no necesita sesión, y la sesión de
@@ -352,7 +352,7 @@ Para volver a capturarlas cuando la API cambie, con
 [`atresplayer_client.py`](atresplayer_client.py) o cualquier cliente HTTP:
 
 ```bash
-curl -H 'User-Agent: atresplayer-native-android-5.32.2' \
+curl -H 'User-Agent: atresplayer-native-android-5.33.1' \
   'https://api.atresplayer.com/client/v1/page/channel/5a6b32667ed1a834493ec03b' \
   -o app/src/test/resources/api/feed_home.json
 ```

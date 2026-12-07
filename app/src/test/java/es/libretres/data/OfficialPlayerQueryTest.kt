@@ -7,7 +7,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * La URL del reproductor tiene que salir igual que la de la app oficial 5.32.2. Las
+ * La URL del reproductor tiene que salir igual que la de la app oficial. Las
  * propiedades son las que servía atresplayer el 07-12-2026.
  */
 class OfficialPlayerQueryTest {

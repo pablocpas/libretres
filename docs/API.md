@@ -63,7 +63,7 @@ Reproductor: Bitmovin (con ExoPlayer debajo), Broadpeak para SSAI, Conviva/Comsc
 ### Cabeceras
 
 - **`User-Agent: atresplayer-native-android-<versión>`** — p. ej.
-  `atresplayer-native-android-5.32.2`. Lo pone `UserAgentInterceptor` en todas las
+  `atresplayer-native-android-<versión>` (hoy 5.33.1, la de `checkVersion`). Lo pone `UserAgentInterceptor` en todas las
   peticiones: el recurso `user_agent_constant` («atresplayer-native-android-») más
   el `versionName`. «atresplayer-native-» es solo el respaldo si falta el recurso.
   El vídeo lo pide ExoMedia con `PlayerTransversalA3Media/<versión> (Linux;Android

@@ -8,8 +8,15 @@ import android.os.Build
  * distinguirse de ella. Al imitar otra versión hay que revisar las tres cabeceras.
  */
 object OfficialClient {
-    /** Versión de la app oficial que se imita. */
-    const val VERSION = "5.32.2"
+    /**
+     * Versión de la app oficial que se imita. Tiene que ser la actual: la propiedad
+     * remota `checkVersion.androidPhone` publica la vigente (`actual`) y la mínima
+     * (`min`), y una versión por debajo del mínimo ya no la usa nadie.
+     */
+    const val VERSION = "5.33.1"
+
+    /** Media3 del reproductor oficial (sacado del APK 5.32.2). */
+    const val MEDIA3_VERSION = "1.8.0"
 
     /**
      * API y cuentas. `UserAgentInterceptor` pone en todas las peticiones el recurso
@@ -19,11 +26,11 @@ object OfficialClient {
 
     /**
      * Manifiestos y segmentos de vídeo. El reproductor oficial (ExoMedia) los pide con
-     * `Util.getUserAgent(context, "PlayerTransversalA3Media")` de su Media3 1.8.0, que
+     * `Util.getUserAgent(context, "PlayerTransversalA3Media")` de su Media3, que
      * añade la versión de la app y la de Android.
      */
     val playerUserAgent: String
-        get() = "PlayerTransversalA3Media/$VERSION (Linux;Android ${Build.VERSION.RELEASE}) AndroidXMedia3/1.8.0"
+        get() = "PlayerTransversalA3Media/$VERSION (Linux;Android ${Build.VERSION.RELEASE}) AndroidXMedia3/$MEDIA3_VERSION"
 
     /**
      * Imágenes. Glide, sin configurar en la app oficial, manda el `http.agent` del
