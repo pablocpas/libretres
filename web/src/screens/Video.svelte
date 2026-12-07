@@ -12,6 +12,7 @@
   import { isAbort, toLoadError, type LoadError } from '../lib/data/http';
   import type { PageDetail } from '../lib/data/parser';
   import { repository } from '../lib/data/repository';
+  import { session } from '../lib/data/session.svelte';
   import { entryProgress, isInProgress, watchHistory } from '../lib/data/watchHistory.svelte';
   import {
     backdropUrlOf,
@@ -19,6 +20,7 @@
     isCastRow,
     itemKey,
     referenceItem,
+    requiresAccount,
     type CatalogItem,
     type Channel,
     type ExploreEntry,
@@ -193,6 +195,7 @@
     return () => observer.disconnect();
   });
 
+  void session.ensureLoaded();
   load();
   onDestroy(() => {
     controller?.abort();
@@ -204,6 +207,7 @@
     return entry && isInProgress(entry) ? entry : null;
   });
 
+  const needsAccountHint = $derived(requiresAccount(item) && session.status === 'signed_out');
   const headerTitle = $derived(fichaTitleOf(item));
   const programName = $derived(programTitleOf(item));
   const episodeSubtitle = $derived(programName ? item.title : item.subtitle);
@@ -225,7 +229,7 @@
       subtitle={episodeSubtitle}
       onsubtitle={item.formatId ? () => openProgram(item.formatId!, programName ?? headerTitle) : undefined}
       meta={videoDetailMetaLine(item)}
-      claim={item.claim && !item.hideClaim ? item.claim : null}
+      claim={needsAccountHint ? 'Requiere cuenta gratuita de atresplayer (Ajustes)' : (item.claim && !item.hideClaim ? item.claim : null)}
       {synopsis}
       progress={resume ? entryProgress(resume) : null}
     >

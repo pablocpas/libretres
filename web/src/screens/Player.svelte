@@ -48,6 +48,7 @@
   let item = $state<CatalogItem | null>(null);
   let request: PlaybackReady | null = null;
   let errorMessage = $state<string | null>(null);
+  let needsLogin = $state(false);
   let title = $state('');
   let subtitle = $state<string | null>(null);
   let startOverAvailable = $state(false);
@@ -105,6 +106,7 @@
 
   async function start(forceStartOver = startOver) {
     errorMessage = null;
+    needsLogin = false;
     buffering = true;
     activeStartOver = forceStartOver;
     item = resolveInitialItem();
@@ -122,6 +124,7 @@
 
     if (decision.type === 'blocked') {
       errorMessage = blockedText(decision.reason);
+      needsLogin = decision.reason === 'LOGIN_REQUIRED';
       buffering = false;
       return;
     }
@@ -770,7 +773,11 @@
       <p>{errorMessage}</p>
       <div class="error-actions">
         <button class="btn btn-tonal" onclick={close}>Volver</button>
-        <button class="btn btn-primary" onclick={() => restartPlayer()}>Reintentar</button>
+        {#if needsLogin}
+          <button class="btn btn-primary" onclick={() => nav.navigate({ name: 'settings' }, { replace: true })}>Iniciar sesión</button>
+        {:else}
+          <button class="btn btn-primary" onclick={() => restartPlayer()}>Reintentar</button>
+        {/if}
       </div>
     </div>
   {/if}

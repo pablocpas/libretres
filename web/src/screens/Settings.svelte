@@ -1,14 +1,18 @@
 <script lang="ts">
   import TopBar from '../components/TopBar.svelte';
   import { documentCache } from '../lib/data/documentCache';
+  import { accountDisplayName, session, signInErrorText } from '../lib/data/session.svelte';
   import { QUALITY_CHOICES, settings } from '../lib/data/settings.svelte';
   import { contentNotice } from '../lib/ui/contentNotice.svelte';
   import { messages } from '../lib/ui/messages.svelte';
   import { rightsContactEmail, rightsContactUrl } from '../lib/ui/rightsContact';
   import { formatBytes } from '../lib/ui/text';
 
-  /** Ajustes (SettingsScreen.kt): reproducción, almacenamiento y acerca de. */
+  /** Ajustes (SettingsScreen.kt): cuenta de atresplayer, reproducción, caché y acerca de. */
   let cacheBytes = $state<number | null>(null);
+  let username = $state('');
+  let password = $state('');
+  let loginError = $state<string | null>(null);
 
   async function measure() {
     try {
@@ -30,13 +34,96 @@
     measure();
   }
 
+  async function handleSignIn(event: SubmitEvent) {
+    event.preventDefault();
+    loginError = null;
+    const result = await session.signIn(username, password);
+    if (result.ok) {
+      password = '';
+      username = '';
+      messages.show('Sesión iniciada');
+    } else {
+      loginError = signInErrorText(result.reason);
+    }
+  }
+
+  async function handleSignOut() {
+    await session.signOut();
+    messages.show('Sesión cerrada');
+  }
+
+  void session.ensureLoaded();
   measure();
   const version = __APP_VERSION__;
+  const displayName = $derived(accountDisplayName(session.account));
 </script>
 
 <TopBar title="Ajustes" />
 
 <div class="screen-body settings">
+  <h2 class="label">Cuenta de atresplayer</h2>
+  {#if session.status === 'unknown'}
+    <div class="row">
+      <span class="text">
+        <span class="title">Comprobando sesión…</span>
+      </span>
+    </div>
+  {:else if session.isSignedIn}
+    <div class="row">
+      <span class="text">
+        <span class="title">{displayName ?? 'Sesión iniciada'}</span>
+        <span class="summary">
+          {#if session.account?.email && session.account.email !== displayName}
+            {session.account.email} · Conectado con tu cuenta gratuita o de pago
+          {:else}
+            Conectado: los contenidos gratuitos que piden cuenta ya están desbloqueados
+          {/if}
+        </span>
+      </span>
+      <button class="btn btn-tonal" disabled={session.busy} onclick={handleSignOut}>Cerrar sesión</button>
+    </div>
+  {:else}
+    <div class="account-box">
+      <p class="summary">
+        Opcional. Inicia sesión con una cuenta gratuita de atresplayer para desbloquear los contenidos gratuitos que piden registro.
+        La contraseña solo se usa para entrar y no se guarda.
+      </p>
+      <form class="login-form" onsubmit={handleSignIn}>
+        <label class="field">
+          <span>Correo electrónico</span>
+          <input
+            type="email"
+            bind:value={username}
+            autocomplete="username"
+            autocapitalize="none"
+            spellcheck="false"
+            required
+            disabled={session.busy}
+          />
+        </label>
+        <label class="field">
+          <span>Contraseña</span>
+          <input
+            type="password"
+            bind:value={password}
+            autocomplete="current-password"
+            required
+            disabled={session.busy}
+          />
+        </label>
+        {#if loginError}
+          <p class="login-error" role="alert">{loginError}</p>
+        {/if}
+        <div class="login-actions">
+          <button type="submit" class="btn btn-primary" disabled={session.busy}>
+            {session.busy ? 'Iniciando sesión…' : 'Iniciar sesión'}
+          </button>
+        </div>
+      </form>
+    </div>
+  {/if}
+
+  <hr />
   <h2 class="label">Reproducción</h2>
   <label class="row">
     <span class="text">
@@ -169,6 +256,55 @@
   .summary {
     color: var(--muted);
     font-size: 0.88rem;
+  }
+
+  .account-box {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 8px var(--gutter) 16px;
+    max-width: 520px;
+  }
+
+  .login-form {
+    display: grid;
+    gap: 12px;
+  }
+
+  .field {
+    display: grid;
+    gap: 6px;
+    font-size: 0.88rem;
+    color: var(--muted);
+  }
+
+  .field input {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    border-radius: var(--radius);
+    border: 1px solid var(--outline);
+    background: var(--surface-2);
+    color: var(--text);
+    font: inherit;
+    font-size: 16px;
+  }
+
+  .field input:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+    border-color: transparent;
+  }
+
+  .login-error {
+    color: #ff8a80;
+    font-size: 0.88rem;
+  }
+
+  .login-actions {
+    display: flex;
+    justify-content: flex-start;
+    padding-top: 2px;
   }
 
   .chips.flush {

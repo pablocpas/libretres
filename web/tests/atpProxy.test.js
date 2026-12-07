@@ -46,5 +46,16 @@ describe('proxy de la API de atresplayer', () => {
     });
     expect(playerRes.status).toBe(200);
     expect(playerRes.headers.get('Cache-Control')).toBe('no-store');
+
+    // Con cookie de sesión: reenvía solo A3PSID (nunca app_session) y desactiva caché pública.
+    const authedRes = await onRequestGet({
+      request: new Request('https://app.example/atp-proxy/api/client/v1/row/live', {
+        headers: { 'Sec-Fetch-Site': 'same-origin', Cookie: 'app_session=priv; A3PSID=tok99' },
+      }),
+      params: { path: ['client', 'v1', 'row', 'live'] },
+    });
+    expect(authedRes.status).toBe(200);
+    expect(authedRes.headers.get('Cache-Control')).toBe('private, no-store');
+    expect(fetchMock.mock.calls[2][1].headers.Cookie).toBe('A3PSID=tok99');
   });
 });

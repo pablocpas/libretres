@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { gzipSync } from 'node:zlib';
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig, type Plugin, type ProxyOptions } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import pkg from './package.json' with { type: 'json' };
 
@@ -65,13 +65,74 @@ function checkStartupBudget(outDir: string, startup: string[]) {
   }
 }
 
-/** Lo mismo que hace la función de Cloudflare (`functions/atp-proxy/api/`), para desarrollo. */
-const atpProxy = {
+const SESSION_COOKIES = new Set(['A3PSID', 'ATPSESSION']);
+
+function filterSessionCookieHeader(raw: string | undefined): string {
+  if (!raw) return '';
+  return raw
+    .split(';')
+    .map((p) => p.trim())
+    .filter((p) => {
+      const eq = p.indexOf('=');
+      return eq > 0 && SESSION_COOKIES.has(p.slice(0, eq).trim());
+    })
+    .join('; ');
+}
+
+function rewriteDevSetCookie(raw: string): string | null {
+  const parts = raw.split(';').map((p) => p.trim()).filter(Boolean);
+  if (!parts.length) return null;
+  const eq = parts[0].indexOf('=');
+  if (eq <= 0 || !SESSION_COOKIES.has(parts[0].slice(0, eq).trim())) return null;
+  const out = [parts[0], 'Path=/atp-proxy/', 'HttpOnly', 'SameSite=Lax'];
+  for (const attr of parts.slice(1)) {
+    const lower = attr.toLowerCase();
+    if (lower.startsWith('expires=') || lower.startsWith('max-age=')) out.push(attr);
+  }
+  return out.join('; ');
+}
+
+/** Lo mismo que hacen las funciones de Cloudflare (`functions/atp-proxy/`), para desarrollo. */
+const atpProxy: Record<string, ProxyOptions> = {
   '/atp-proxy/api': {
     target: 'https://api.atresplayer.com',
     changeOrigin: true,
     rewrite: (path: string) => path.replace(/^\/atp-proxy\/api/, ''),
     headers: { Origin: 'https://www.atresplayer.com', Referer: 'https://www.atresplayer.com/' },
+    configure: (proxy) => {
+      proxy.on('proxyReq', (proxyReq, req) => {
+        const filtered = filterSessionCookieHeader(req.headers.cookie);
+        if (filtered) proxyReq.setHeader('cookie', filtered);
+        else proxyReq.removeHeader('cookie');
+      });
+    },
+  },
+  '/atp-proxy/account': {
+    target: 'https://account.atresplayer.com',
+    changeOrigin: true,
+    rewrite: (path: string) => path.replace(/^\/atp-proxy\/account/, ''),
+    headers: { Origin: 'https://www.atresplayer.com', Referer: 'https://www.atresplayer.com/' },
+    configure: (proxy) => {
+      proxy.on('proxyReq', (proxyReq, req) => {
+        const filtered = filterSessionCookieHeader(req.headers.cookie);
+        if (filtered) proxyReq.setHeader('cookie', filtered);
+        else proxyReq.removeHeader('cookie');
+      });
+      proxy.on('proxyRes', (proxyRes, req) => {
+        if (req.url?.includes('/auth/v1/logout')) {
+          proxyRes.headers['set-cookie'] = [...SESSION_COOKIES].map(
+            (name) => `${name}=; Path=/atp-proxy/; HttpOnly; SameSite=Lax; Max-Age=0`,
+          );
+          return;
+        }
+        const raw = proxyRes.headers['set-cookie'];
+        if (!raw) return;
+        const list = Array.isArray(raw) ? raw : [raw];
+        const rewritten = list.map(rewriteDevSetCookie).filter((c): c is string => Boolean(c));
+        if (rewritten.length) proxyRes.headers['set-cookie'] = rewritten;
+        else delete proxyRes.headers['set-cookie'];
+      });
+    },
   },
 };
 

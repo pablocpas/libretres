@@ -10,7 +10,9 @@
  * Esta función está acotada:
  * - únicamente rutas `client/v1/...` y `player/v1/...` de `api.atresplayer.com`, con GET;
  * - solo peticiones de la propia web (`Sec-Fetch-Site`);
- * - las respuestas de catálogo se guardan unos minutos en la caché de Cloudflare;
+ * - sin sesión, las respuestas de catálogo se guardan unos minutos en la caché de Cloudflare;
+ * - con cookie de sesión (`A3PSID`/`ATPSESSION`), se reenvía a atresplayer y nunca se usa
+ *   caché compartida (`private, no-store`);
  * - `player/v1/...`, búsquedas y resoluciones de enlaces nunca se cachean (`no-store`).
  */
 
@@ -18,6 +20,19 @@ const UPSTREAM = 'https://api.atresplayer.com/';
 const MAX_QUERY_LENGTH = 512;
 const SAFE_PATH = /^(client|player)\/v1\/[A-Za-z0-9/_-]+$/;
 const SAFE_QUERY = /^[A-Za-z0-9\-._~%&=,/:+]*$/;
+const SESSION_COOKIES = new Set(['A3PSID', 'ATPSESSION']);
+
+function filterSessionCookies(cookieHeader) {
+  if (!cookieHeader) return '';
+  const kept = [];
+  for (const part of cookieHeader.split(';')) {
+    const eq = part.indexOf('=');
+    if (eq <= 0) continue;
+    const name = part.slice(0, eq).trim();
+    if (SESSION_COOKIES.has(name)) kept.push(`${name}=${part.slice(eq + 1).trim()}`);
+  }
+  return kept.join('; ');
+}
 
 function cacheSecondsFor(path) {
   if (path.startsWith('player/')) return 0;
@@ -28,7 +43,6 @@ function cacheSecondsFor(path) {
 }
 
 export async function onRequestGet({ request, params, waitUntil }) {
-  // Navegadores en otras webs: fuera. (Sin la cabecera, no es un navegador.)
   const site = request.headers.get('Sec-Fetch-Site');
   if (site && site !== 'same-origin' && site !== 'none') {
     return text(403, 'Solo para la propia app');
@@ -40,8 +54,9 @@ export async function onRequestGet({ request, params, waitUntil }) {
     return text(403, 'Destino no permitido');
   }
 
+  const sessionCookie = filterSessionCookies(request.headers.get('Cookie'));
   const target = `${UPSTREAM}${path}${query ? `?${query}` : ''}`;
-  const ttl = cacheSecondsFor(path);
+  const ttl = sessionCookie ? 0 : cacheSecondsFor(path);
   const cache = ttl > 0 && typeof caches !== 'undefined' ? caches.default : null;
   const cacheKey = cache ? new Request(target) : null;
   if (cache && cacheKey) {
@@ -49,25 +64,32 @@ export async function onRequestGet({ request, params, waitUntil }) {
     if (cached) return cached;
   }
 
+  const headers = {
+    Origin: 'https://www.atresplayer.com',
+    Referer: 'https://www.atresplayer.com/',
+    Accept: 'application/json',
+    'User-Agent': 'Mozilla/5.0 (compatible; LibreTres)',
+  };
+  if (sessionCookie) headers.Cookie = sessionCookie;
+
   let upstream;
   try {
-    upstream = await fetch(target, {
-      headers: {
-        Origin: 'https://www.atresplayer.com',
-        Referer: 'https://www.atresplayer.com/',
-        Accept: 'application/json',
-        'User-Agent': 'Mozilla/5.0 (compatible; LibreTres)',
-      },
-    });
+    upstream = await fetch(target, { headers });
   } catch {
     return text(504, 'atresplayer no responde');
   }
+
+  const cacheControl = sessionCookie
+    ? 'private, no-store'
+    : upstream.ok && ttl > 0
+      ? `public, max-age=${ttl}`
+      : 'no-store';
 
   const response = new Response(upstream.body, {
     status: upstream.status,
     headers: {
       'Content-Type': upstream.headers.get('Content-Type') ?? 'application/json',
-      'Cache-Control': upstream.ok && ttl > 0 ? `public, max-age=${ttl}` : 'no-store',
+      'Cache-Control': cacheControl,
       'X-Content-Type-Options': 'nosniff',
     },
   });

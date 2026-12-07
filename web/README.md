@@ -34,7 +34,8 @@ npm run build   # Compilación + verificación de presupuesto de arranque
 
 El directorio `functions/` contiene:
 
-- `functions/atp-proxy/api/[[path]].js`: reenvío acotado a `client/v1/...` y `player/v1/...` de `api.atresplayer.com` (sin caché en `player/v1/`).
+- `functions/atp-proxy/api/[[path]].js`: reenvío acotado a `client/v1/...` y `player/v1/...` de `api.atresplayer.com` (sin caché en `player/v1/` ni en peticiones autenticadas).
+- `functions/atp-proxy/account/[[path]].js`: inicio/cierre de sesión opcional con cuenta de atresplayer (`A3PSID` / `ATPSESSION` en cookie `HttpOnly` del navegador, sin almacenar contraseñas).
 - `functions/_middleware.js`: protección opcional por usuario y contraseña para copias privadas. Solo se activa si configuras las variables de entorno `AUTH_USER` y `AUTH_PASS` (y opcionalmente `AUTH_SECRET`) en Cloudflare Pages.
 
 ```bash
