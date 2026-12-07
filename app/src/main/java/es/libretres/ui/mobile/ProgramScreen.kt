@@ -158,7 +158,7 @@ internal fun ProgramContent(
                 if (detail != null && detail.seasons.size > 1 && !detail.monoChapter) {
                     item(key = "seasons") { SeasonChips(detail, state.selectedSeasonId, onSelectSeason) }
                 }
-                items(state.episodes, key = { it.id }) { episode ->
+                items(state.episodes, key = { it.id }, contentType = { "episode" }) { episode ->
                     EpisodeRow(
                         item = episode,
                         entry = entriesById[episode.key] ?: entriesById[episode.id],

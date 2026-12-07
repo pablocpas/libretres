@@ -1,6 +1,7 @@
 package es.libretres.ui
 
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -72,6 +73,8 @@ fun rememberPortadaScreen(
         factory = viewModelFactory { initializer { PortadaViewModel(repository, url) } },
     )
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    // "Fully drawn" del arranque: la portada ya pinta contenido en su primera fila.
+    ReportDrawnWhen { !state.isLoading && state.sections.firstOrNull()?.state !is SectionState.Loading }
     val resumable = if (history != null) {
         val historyEntries by history.entries.collectAsStateWithLifecycle()
         remember(historyEntries) { history.resumable }

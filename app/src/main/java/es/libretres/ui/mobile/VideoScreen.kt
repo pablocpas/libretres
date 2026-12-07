@@ -163,7 +163,7 @@ internal fun VideoContent(
                         }
                     }
                 }
-                items(state.chapters, key = { "ch-${it.id}" }) { episode ->
+                items(state.chapters, key = { "ch-${it.id}" }, contentType = { "episode" }) { episode ->
                     EpisodeRow(
                         item = episode,
                         entry = entryById[episode.key] ?: entryById[episode.id],

@@ -139,7 +139,7 @@ internal fun TvPortadaContent(
                 } else {
                     item(key = "top") { Spacer(Modifier.height(TvVerticalMargin)) }
                 }
-                items(state.sections, key = { it.row.id }) { section ->
+                items(state.sections, key = { it.row.id }, contentType = { it.row.layout }) { section ->
                     if (resumable.isNotEmpty() && section.row.id == firstId && section.row.layout != RowLayout.HERO) {
                         TvContinueWatching(resumable, onOpenItem)
                         Spacer(Modifier.height(28.dp))

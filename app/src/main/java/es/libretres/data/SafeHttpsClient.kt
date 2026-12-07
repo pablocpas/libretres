@@ -8,6 +8,7 @@ import java.util.concurrent.TimeUnit
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.CookieJar
+import okhttp3.Dispatcher
 import okhttp3.FormBody
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
@@ -78,7 +79,7 @@ class SafeHttpsClient(
             .header("User-Agent", USER_AGENT)
             .post(body)
             .build()
-        client.newCall(request).executeInterruptibly().use { response ->
+        return client.newCall(request).readInterruptibly { response ->
             // Un 3xx tras el login no es un fallo: lo que importa es la cookie que
             // el servidor acaba de dejar, y el `CookieJar` ya la ha recogido.
             if (!response.isSuccessful && response.code !in 300..399) {
@@ -93,7 +94,7 @@ class SafeHttpsClient(
                 if (source.request(maxPayloadBytes + 1)) throw IOException("Respuesta demasiado grande")
                 source.readUtf8()
             }
-            return TextResponse(body = text, etag = response.header("ETag"))
+            TextResponse(body = text, etag = response.header("ETag"))
         }
     }
 
@@ -108,14 +109,15 @@ class SafeHttpsClient(
                 .header("User-Agent", USER_AGENT)
                 .apply { if (etag != null && hop == 0) header("If-None-Match", etag) }
                 .build()
-            client.newCall(request).executeInterruptibly().use { response ->
+            val document = client.newCall(request).readInterruptibly { response ->
                 when {
-                    response.code == 304 && etag != null -> return TextResponse(body = null, etag = etag)
+                    response.code == 304 && etag != null -> TextResponse(body = null, etag = etag)
                     response.isRedirect -> {
                         if (hop == MAX_REDIRECTS) throw IOException("Demasiadas redirecciones")
                         val location = response.header("Location") ?: throw IOException("Redirección sin Location")
                         target = hostPolicy.sanitize(request.url.resolve(location)?.toString() ?: location)
                             ?: throw IOException("Redirección a un host no permitido")
+                        null
                     }
                     !response.isSuccessful -> {
                         // El cuerpo del error se lee solo si es pequeño: es donde viene
@@ -130,34 +132,35 @@ class SafeHttpsClient(
                     else -> {
                         val source = response.body.source()
                         if (source.request(maxPayloadBytes + 1)) throw IOException("Respuesta demasiado grande")
-                        return TextResponse(body = source.readUtf8(), etag = response.header("ETag"))
+                        TextResponse(body = source.readUtf8(), etag = response.header("ETag"))
                     }
                 }
             }
+            if (document != null) return document
         }
         throw IOException("No se pudo completar la petición")
     }
 
     /**
-     * Como `execute()`, pero si interrumpen el hilo (una corrutina cancelada bajo
-     * `runInterruptible`) la llamada se cancela y la conexión se libera, en vez de
-     * seguir descargando hasta el timeout. La lectura de socket de OkHttp no
-     * responde a `Thread.interrupt()`; esperar en un latch sí.
+     * Ejecuta la llamada y [read] consume y cierra toda la respuesta en el hilo de
+     * OkHttp. Quien llama espera hasta el final del cuerpo: si interrumpen el hilo
+     * (una corrutina cancelada bajo `runInterruptible`) la llamada se cancela y
+     * corta también la lectura del cuerpo, en vez de seguir descargando hasta el
+     * timeout. La lectura de socket no responde a `Thread.interrupt()`; esperar
+     * en un latch sí.
      */
-    private fun Call.executeInterruptibly(): Response {
+    private fun <T> Call.readInterruptibly(read: (Response) -> T): T {
         val done = CountDownLatch(1)
-        var result: Response? = null
-        var failure: IOException? = null
+        var result: Result<T>? = null
         enqueue(
             object : Callback {
-                // El cuerpo lo lee quien espera; aquí solo se entrega.
                 override fun onResponse(call: Call, response: Response) {
-                    result = response
+                    result = runCatching { response.use(read) }
                     done.countDown()
                 }
 
                 override fun onFailure(call: Call, e: IOException) {
-                    failure = e
+                    result = Result.failure(e)
                     done.countDown()
                 }
             },
@@ -168,7 +171,7 @@ class SafeHttpsClient(
             cancel()
             throw interrupted
         }
-        return result ?: throw (failure ?: IOException("Sin respuesta"))
+        return checkNotNull(result).getOrThrow()
     }
 
     companion object {
@@ -176,6 +179,14 @@ class SafeHttpsClient(
         const val USER_AGENT = "atresplayer-native-5.32.2"
         private const val MAX_REDIRECTS = 3
         private const val MAX_ERROR_BODY_BYTES = 4L * 1024
+
+        /**
+         * Peticiones simultáneas por host. Los de atresplayer sirven HTTP/2, con decenas
+         * de flujos por conexión: el límite de OkHttp (5, pensado para HTTP/1.1) solo
+         * hacía esperar turno a las imágenes de una pantalla entera. 32 la cubre sin
+         * acercarse al global de OkHttp (64), que comparten catálogo, imágenes y vídeo.
+         */
+        private const val MAX_REQUESTS_PER_HOST = 32
 
         /**
          * Cliente base de la app: timeouts y allowlist en cada salto. Lo comparten
@@ -186,6 +197,7 @@ class SafeHttpsClient(
             hostPolicy: AtresplayerHostPolicy,
             cookieJar: CookieJar = CookieJar.NO_COOKIES,
         ): OkHttpClient = OkHttpClient.Builder()
+            .dispatcher(Dispatcher().apply { maxRequestsPerHost = MAX_REQUESTS_PER_HOST })
             .connectTimeout(10, TimeUnit.SECONDS)
             .readTimeout(20, TimeUnit.SECONDS)
             .cookieJar(cookieJar)

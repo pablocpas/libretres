@@ -112,7 +112,7 @@ internal fun ExploreContent(
             ) {
                 state.sections.forEachIndexed { sectionIndex, section ->
                     if (section.entries.isEmpty()) return@forEachIndexed
-                    item(key = "header-$sectionIndex-${section.title}", span = { GridItemSpan(maxLineSpan) }) {
+                    item(key = "header-$sectionIndex-${section.title}", span = { GridItemSpan(maxLineSpan) }, contentType = "header") {
                         Text(
                             text = section.title,
                             style = MaterialTheme.typography.titleMedium,
@@ -124,6 +124,7 @@ internal fun ExploreContent(
                         ExploreSectionKind.CHANNELS -> itemsIndexed(
                             items = section.entries,
                             key = { _, entry -> "$sectionIndex/ch/${entry.id}" },
+                            contentType = { _, _ -> "channel" },
                         ) { _, entry ->
                             ChannelTile(
                                 title = entry.title,
@@ -134,6 +135,7 @@ internal fun ExploreContent(
                         ExploreSectionKind.CATEGORIES -> itemsIndexed(
                             items = section.entries,
                             key = { _, entry -> "$sectionIndex/cat/${entry.id}" },
+                            contentType = { _, _ -> "category" },
                         ) { index, entry ->
                             CategoryTile(entry.title, tone = index) { onOpenEntry(entry) }
                         }

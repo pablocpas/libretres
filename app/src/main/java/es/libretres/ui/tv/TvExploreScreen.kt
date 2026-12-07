@@ -58,7 +58,7 @@ fun TvExploreScreen(
             ) {
                 state.sections.forEachIndexed { sectionIndex, section ->
                     if (section.entries.isEmpty()) return@forEachIndexed
-                    item(key = "header-$sectionIndex-${section.title}", span = { GridItemSpan(maxLineSpan) }) {
+                    item(key = "header-$sectionIndex-${section.title}", span = { GridItemSpan(maxLineSpan) }, contentType = "header") {
                         Text(
                             text = section.title,
                             style = MaterialTheme.typography.titleLarge,

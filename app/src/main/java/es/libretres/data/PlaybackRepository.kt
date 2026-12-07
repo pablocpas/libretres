@@ -8,6 +8,8 @@ import es.libretres.domain.PlaybackDecision
 import es.libretres.domain.PlaybackSource
 import es.libretres.domain.PlaybackSourcePolicy
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Obtiene la URL reproducible de un item. Se pide al servidor **en cada
@@ -30,7 +32,8 @@ class DefaultPlaybackRepository(
         val href = playerHref(item) ?: return PlaybackDecision.Blocked(BlockReason.NO_SOURCE)
 
         val payload = try {
-            parser.parsePlayer(catalog.loadPlayback(href))
+            val raw = catalog.loadPlayback(href)
+            withContext(Dispatchers.Default) { parser.parsePlayer(raw) }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (denied: HttpStatusException) {

@@ -202,7 +202,7 @@ internal fun PortadaContent(
                             val key = "row-${section.row.id}-${section.row.contentUrl}"
                             // Cuando una tarjeta pasa de una a dos líneas de título, la fila cambia
                             // de alto: animar la recolocación evita el salto de todo lo de abajo.
-                            item(key = key, contentType = "section") {
+                            item(key = key, contentType = section.row.layout) {
                                 SectionBlock(
                                     section = section,
                                     channels = state.channels,

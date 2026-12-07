@@ -123,7 +123,7 @@ internal fun FichaLayout(
 
     Box(Modifier.fillMaxSize()) {
         LazyColumn(state = listState, contentPadding = PaddingValues(bottom = 32.dp), modifier = Modifier.fillMaxSize()) {
-            item(key = "header") {
+            item(key = "header", contentType = "header") {
                 Box(
                     // Con pestañas, la cabecera declara [FichaBarHeight] menos de lo que
                     // dibuja: el hueco que las pestañas reservan para la barra al pegarse
@@ -137,7 +137,7 @@ internal fun FichaLayout(
                 ) { header(scrollOffset) }
             }
             if (tabs != null) {
-                stickyHeader(key = "tabs") {
+                stickyHeader(key = "tabs", contentType = "tabs") {
                     Column {
                         Spacer(Modifier.height(barHeight))
                         Box(Modifier.background(MaterialTheme.colorScheme.background)) { tabs() }

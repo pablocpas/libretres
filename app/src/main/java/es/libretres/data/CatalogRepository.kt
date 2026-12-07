@@ -172,7 +172,7 @@ class DefaultCatalogRepository(
     ): CatalogLoad<CatalogPage> {
         val url = "${withPage(contentUrl, page)}&text=${encode(text)}&size=$size"
         // Las búsquedas no se persisten en disco: llenan la caché de consultas sueltas.
-        return CatalogLoad(parser.parseItemPage(fetchRaw(url)), isStale = false)
+        return CatalogLoad(fetchParsed(url, parser::parseItemPage), isStale = false)
     }
 
     override suspend fun loadExplore(forceRefresh: Boolean): CatalogLoad<List<ExploreSection>> = coroutineScope {
@@ -215,7 +215,7 @@ class DefaultCatalogRepository(
     override suspend fun resolveWebPath(path: String): ResolvedLink? {
         val url = "${AtresplayerUrls.URL_RESOLVER}?href=${encode(path)}"
         return try {
-            val root = json.parseToJsonElement(fetchRaw(url)) as? JsonObject ?: return null
+            val root = fetchParsed(url) { json.parseToJsonElement(it) } as? JsonObject ?: return null
             val href = (root["href"] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() } ?: return null
             val pageType = (root["pageType"] as? JsonPrimitive)?.contentOrNull
             ResolvedLink(href, pageType)
@@ -227,6 +227,10 @@ class DefaultCatalogRepository(
     }
 
     override suspend fun fetchRaw(url: String): String = runInterruptible(Dispatchers.IO) { httpClient.get(url) }
+
+    /** Descarga en IO y parseo en Default: ningún endpoint devuelve el trabajo de JSON a Main. */
+    private suspend fun <T> fetchParsed(url: String, parse: (String) -> T): T =
+        withContext(Dispatchers.Default) { parse(fetchRaw(url)) }
 
     private suspend fun fetchRaw(url: String, etag: String?): TextResponse =
         runInterruptible(Dispatchers.IO) { httpClient.fetch(url, etag) }
@@ -281,7 +285,11 @@ class DefaultCatalogRepository(
             } else {
                 val raw = response.body ?: throw IOException("Respuesta vacía")
                 val value = parse(raw)
-                cache.write(url, raw, now, response.etag)
+                try {
+                    cache.write(url, raw, now, response.etag)
+                } catch (_: IOException) {
+                    // La persistencia es opcional: una descarga válida se muestra aunque no haya espacio.
+                }
                 CatalogLoad(value, isStale = false)
             }
         } catch (cancelled: CancellationException) {
