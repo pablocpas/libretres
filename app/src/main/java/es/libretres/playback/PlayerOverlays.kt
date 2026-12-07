@@ -1,8 +1,10 @@
 package es.libretres.playback
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -24,12 +27,20 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -39,6 +50,10 @@ import es.libretres.R
  * Panel de ajustes del reproductor, como el de atresplayer: calidad, velocidad,
  * audio y subtítulos en una sola hoja. Panel lateral con filas enfocables, así
  * sirve igual para el táctil y para el mando.
+ *
+ * Atrás lo cierra a la primera: Compose usa Atrás para sacar el foco de su grupo
+ * antes que para volver, y con el fondo y la columna como niveles hacían falta
+ * tres o cuatro pulsaciones. Ni el fondo ni la columna reciben el foco.
  */
 @Composable
 internal fun PlayerSettingsPanel(menu: PlayerMenu, onSelect: (PlayerOption) -> Unit, onDismiss: () -> Unit) {
@@ -47,7 +62,13 @@ internal fun PlayerSettingsPanel(menu: PlayerMenu, onSelect: (PlayerOption) -> U
     Box(
         Modifier
             .fillMaxSize()
+            .onPreviewKeyEvent { event ->
+                if (event.key != Key.Back && event.key != Key.Escape) return@onPreviewKeyEvent false
+                if (event.type == KeyEventType.KeyUp) onDismiss()
+                true
+            }
             .background(Color.Black.copy(alpha = 0.45f))
+            .focusProperties { canFocus = false }
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss),
     ) {
         Column(
@@ -58,6 +79,7 @@ internal fun PlayerSettingsPanel(menu: PlayerMenu, onSelect: (PlayerOption) -> U
                 .background(Color(0xF0141620))
                 .verticalScroll(rememberScrollState())
                 .padding(vertical = 16.dp)
+                .focusProperties { canFocus = false }
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
         ) {
             val sections = listOf(
@@ -89,23 +111,34 @@ private fun SectionTitle(title: String) {
     )
 }
 
+/** Con el mando, la fila enfocada va en blanco con texto oscuro, como en Google TV: se ve desde el sofá. */
 @Composable
 private fun OptionRow(option: PlayerOption, modifier: Modifier, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+            .padding(horizontal = 8.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(if (focused) Color.White else Color.Transparent)
+            .clickable(interactionSource = interaction, indication = if (focused) null else LocalIndication.current, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 12.dp),
     ) {
         Text(
             text = option.label,
             style = MaterialTheme.typography.bodyLarge,
-            color = Color.White,
+            fontWeight = if (focused || option.selected) FontWeight.SemiBold else FontWeight.Normal,
+            color = if (focused) Color(0xFF0B0C10) else Color.White,
             modifier = Modifier.weight(1f),
         )
         if (option.selected) {
-            Icon(Icons.Filled.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Icon(
+                Icons.Filled.Check,
+                contentDescription = null,
+                tint = if (focused) Color(0xFF0B0C10) else MaterialTheme.colorScheme.primary,
+            )
         }
     }
 }

@@ -77,6 +77,17 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.runtime.remember
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.style.TextAlign
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 
 /**
  * Reproductor de vídeo. Es una actividad efímera sobre el `MediaSessionService`:
@@ -108,7 +119,15 @@ class PlayerActivity : ComponentActivity() {
     private var liveTicker: Job? = null
     private var startJob: Job? = null
     private var request: PlaybackRequest? = null
+    /** Una orden del usuario se aplica una vez; reconectar conserva pausa y posición. */
+    private var pendingPlay = false
+    private var extrasForUri: String? = null
+    /** Techo de calidad del vídeo actual, medido en automático (ver TrackOptions); se olvida al cambiar de vídeo. */
+    private var qualityCeiling: Int? = null
     internal var playerView: PlayerView? = null
+
+    private fun buildMenu(player: Player): PlayerMenu =
+        buildPlayerMenu(this, player, settings.current.maxVideoHeight, qualityCeiling).also { qualityCeiling = it.qualityCeiling }
 
     /** Estado del directo: en el borde en vivo o rezagado dentro de la ventana DVR. */
     internal data class LiveState(val atLiveEdge: Boolean)
@@ -129,10 +148,13 @@ class PlayerActivity : ComponentActivity() {
             reason: Int,
         ) = refreshLiveState()
 
-        override fun onIsPlayingChanged(isPlaying: Boolean) = refreshLiveState()
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            refreshLiveState()
+            updateKeepScreenOn()
+        }
 
         override fun onTracksChanged(tracks: Tracks) {
-            if (menu != null) controller?.let { menu = buildPlayerMenu(this@PlayerActivity, it) }
+            if (menu != null) controller?.let { menu = buildMenu(it) }
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
@@ -161,10 +183,15 @@ class PlayerActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-
-        request = PlaybackRequest.from(intent)
+        // Tras recrearse se sigue con lo que sonaba (puede ser el episodio siguiente,
+        // no el del intent) y sin repetir la orden: no se reinicia ni se reanuda solo.
+        request = savedInstanceState?.getBundle(SAVED_REQUEST)?.let(PlaybackRequest::from)
+            ?: PlaybackRequest.from(intent)
+        pendingPlay = savedInstanceState == null && request != null
         applyPresentation()
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) { controller?.let(::startRequested) }
+        }
 
         setContent {
             LibreTresTheme {
@@ -175,11 +202,11 @@ class PlayerActivity : ComponentActivity() {
                     liveState = liveState,
                     onGoLive = { controller?.seekToDefaultPosition() },
                     menu = menu,
-                    onOpenMenu = { controller?.let { menu = buildPlayerMenu(this, it) } },
+                    onOpenMenu = { controller?.let { menu = buildMenu(it) } },
                     onSelectOption = { option ->
                         controller?.let { mediaController ->
                             option.apply(mediaController)
-                            menu = buildPlayerMenu(this, mediaController)
+                            menu = buildMenu(mediaController)
                         }
                     },
                     onCloseMenu = { menu = null },
@@ -192,6 +219,7 @@ class PlayerActivity : ComponentActivity() {
                     feedback = feedback,
                     canPictureInPicture = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && canEnterPictureInPicture(),
                     onBack = ::finish,
+                    onRetry = ::retry,
                     onPictureInPicture = ::enterPictureInPictureNow,
                     onLock = { locked = true; showUnlock = true },
                     onUnlock = { locked = false; showUnlock = false },
@@ -218,11 +246,21 @@ class PlayerActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        setIntent(intent)
-        request = PlaybackRequest.from(intent)
+        PlaybackRequest.from(intent)?.let { incoming ->
+            saveProgress()
+            setIntent(intent)
+            request = incoming
+            pendingPlay = true
+        }
+        // La notificación no trae una orden nueva: se conserva lo que suena.
         errorRes = null
         applyPresentation()
         controller?.let(::startRequested)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        request?.let { outState.putBundle(SAVED_REQUEST, it.toBundle()) }
+        super.onSaveInstanceState(outState)
     }
 
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
@@ -288,14 +326,20 @@ class PlayerActivity : ComponentActivity() {
                         applyTrackPreferences(connected)
                         controller = connected
                         startRequested(connected)
+                        updateKeepScreenOn()
+                        liveTicker?.cancel()
+                        // Solo con la pantalla visible (también en PiP): en segundo plano no hay
+                        // nada que pintar y onStop ya guarda la posición.
                         liveTicker = lifecycleScope.launch {
-                            var ticks = 0
-                            while (true) {
-                                delay(LIVE_TICK_MS)
-                                refreshLiveState()
-                                refreshNextState()
-                                if (++ticks % PROGRESS_SAVE_EVERY_TICKS == 0 && controller?.isPlaying == true) {
-                                    saveProgress()
+                            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                                var ticks = 0
+                                while (true) {
+                                    delay(LIVE_TICK_MS)
+                                    refreshLiveState()
+                                    refreshNextState()
+                                    if (++ticks % PROGRESS_SAVE_EVERY_TICKS == 0 && controller?.isPlaying == true) {
+                                        saveProgress()
+                                    }
                                 }
                             }
                         }
@@ -308,21 +352,66 @@ class PlayerActivity : ComponentActivity() {
 
     /**
      * Solo carga el item si difiere del que ya tiene la sesión: al rotar, entrar en
-     * PiP o volver desde la notificación se reanuda en vez de empezar de cero.
+     * PiP o volver desde la notificación se reanuda en vez de empezar de cero. Una
+     * orden explícita del usuario ([pendingPlay]) se aplica una sola vez: reproduce,
+     * y empieza de cero si se pidió o si el vídeo había terminado.
      */
     private fun startRequested(player: MediaController) {
-        val request = request
-        if (request == null) {
+        if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) || isFinishing) return
+        // Desde la notificación no llega petición: se recupera la del item en curso,
+        // para seguir guardando el progreso en su entrada del historial.
+        val target = request ?: player.currentMediaItem?.mediaMetadata?.extras
+            ?.let(PlaybackRequest::from)
+            ?.also { request = it; applyPresentation() }
+        if (target == null) {
             if (player.currentMediaItem == null) errorRes = R.string.player_error_nothing
             return
         }
-        if (player.currentMediaItem?.mediaId == request.mediaId) {
-            if (player.playbackState == Player.STATE_IDLE) player.prepare()
+        if (extrasForUri != target.uri) {
+            extrasForUri = target.uri
+            loadExtras(target)
+        }
+        if (player.currentMediaItem?.mediaId == target.mediaId) {
+            if (pendingPlay) {
+                when {
+                    target.isLive -> player.seekToDefaultPosition()
+                    target.restart || player.playbackState == Player.STATE_ENDED -> player.seekTo(0L)
+                }
+                if (player.playbackState == Player.STATE_IDLE) player.prepare()
+                player.play()
+                pendingPlay = false
+            } else if (player.playbackState == Player.STATE_IDLE) {
+                player.prepare()
+            }
             return
         }
-        loadExtras(request)
         startJob?.cancel()
-        startJob = lifecycleScope.launch { play(player, request.toMediaItem()) }
+        startJob = lifecycleScope.launch {
+            play(player, target.toMediaItem())
+            pendingPlay = false
+        }
+    }
+
+    /** Reintento tras un error: reconecta con la sesión si falló la conexión; si no, vuelve a preparar el item. */
+    private fun retry() {
+        errorRes = null
+        val player = controller
+        if (player == null) {
+            controllerFuture?.let(MediaController::releaseFuture)
+            connect()
+            return
+        }
+        pendingPlay = true
+        startRequested(player)
+    }
+
+    /** La pantalla sigue encendida solo mientras se reproduce; en pausa, al terminar o con un error se apaga como siempre. */
+    private fun updateKeepScreenOn() {
+        if (controller?.isPlaying == true) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
     }
 
     /**
@@ -332,6 +421,7 @@ class PlayerActivity : ComponentActivity() {
      */
     private fun play(player: MediaController, item: MediaItem) {
         errorRes = null
+        qualityCeiling = null
         applyTrackPreferences(player)
         val current = request
         val resumeAt = current?.takeUnless { it.restart || it.isLive }?.historyKey
@@ -402,8 +492,11 @@ class PlayerActivity : ComponentActivity() {
         startJob?.cancel()
         startJob = lifecycleScope.launch {
             val decision = container.playbackRepository.resolve(next) as? PlaybackDecision.Ready ?: return@launch
+            // El progreso del episodio que acaba se guarda antes de cambiar de entrada.
+            saveProgress()
             history.register(next)
             request = PlaybackRequest.from(decision, next, restart = false)
+            pendingPlay = true
             errorRes = null
             showNext = false
             nextCountdown = null
@@ -526,6 +619,7 @@ class PlayerActivity : ComponentActivity() {
         private const val EXTRA_AUDIO = "playback_audio"
         private const val EXTRA_VERTICAL = "playback_vertical"
         private const val EXTRA_RESTART = "playback_restart"
+        private const val SAVED_REQUEST = "active-playback"
 
         private const val LIVE_TICK_MS = 1_000L
         private const val PROGRESS_SAVE_EVERY_TICKS = 10
@@ -564,17 +658,26 @@ class PlayerActivity : ComponentActivity() {
         val isVertical: Boolean,
         val restart: Boolean,
     ) {
-        /**
-         * El `restart` entra en el identificador a propósito: empezar de cero el
-         * mismo vídeo que ya está en la sesión tiene que recargarlo, no reanudarlo.
-         */
-        val mediaId: String get() = "$uri|$restart"
+        /** La identidad es el contenido; empezar de cero es una orden ([pendingPlay]), no otro item. */
+        val mediaId: String get() = uri
+
+        /** El contenido activo, sin la orden de reiniciar: viaja con el item y en el estado guardado. */
+        fun toBundle(): Bundle = Bundle().apply {
+            putString(EXTRA_URI, uri)
+            putString(EXTRA_MIME_TYPE, media3MimeType)
+            putString(EXTRA_TITLE, title)
+            putString(EXTRA_HISTORY_KEY, historyKey)
+            putString(EXTRA_NEXT_EPISODE_OF, nextEpisodeOf)
+            putBoolean(EXTRA_LIVE, isLive)
+            putBoolean(EXTRA_AUDIO, isAudio)
+            putBoolean(EXTRA_VERTICAL, isVertical)
+        }
 
         fun toMediaItem(): MediaItem = MediaItem.Builder()
             .setUri(uri)
             .setMimeType(media3MimeType)
             .setMediaId(mediaId)
-            .setMediaMetadata(MediaMetadata.Builder().setTitle(title).build())
+            .setMediaMetadata(MediaMetadata.Builder().setTitle(title).setExtras(toBundle()).build())
             .build()
 
         companion object {
@@ -590,20 +693,22 @@ class PlayerActivity : ComponentActivity() {
                 restart = restart,
             )
 
-            fun from(intent: Intent): PlaybackRequest? {
-                val uri = intent.getStringExtra(EXTRA_URI)?.takeIf(String::isNotBlank) ?: return null
-                val mimeType = intent.getStringExtra(EXTRA_MIME_TYPE)?.takeIf(String::isNotBlank) ?: return null
+            fun from(intent: Intent): PlaybackRequest? = intent.extras?.let(::from)
+
+            fun from(extras: Bundle): PlaybackRequest? {
+                val uri = extras.getString(EXTRA_URI)?.takeIf(String::isNotBlank) ?: return null
+                val mimeType = extras.getString(EXTRA_MIME_TYPE)?.takeIf(String::isNotBlank)
                 return PlaybackRequest(
                     uri = uri,
                     // Se traduce también aquí: el extra puede venir de un intent antiguo.
-                    media3MimeType = PlaybackSourcePolicy.media3MimeType(mimeType),
-                    title = intent.getStringExtra(EXTRA_TITLE).orEmpty(),
-                    historyKey = intent.getStringExtra(EXTRA_HISTORY_KEY),
-                    nextEpisodeOf = intent.getStringExtra(EXTRA_NEXT_EPISODE_OF),
-                    isLive = intent.getBooleanExtra(EXTRA_LIVE, false),
-                    isAudio = intent.getBooleanExtra(EXTRA_AUDIO, false),
-                    isVertical = intent.getBooleanExtra(EXTRA_VERTICAL, false),
-                    restart = intent.getBooleanExtra(EXTRA_RESTART, false),
+                    media3MimeType = mimeType?.let(PlaybackSourcePolicy::media3MimeType),
+                    title = extras.getString(EXTRA_TITLE).orEmpty(),
+                    historyKey = extras.getString(EXTRA_HISTORY_KEY),
+                    nextEpisodeOf = extras.getString(EXTRA_NEXT_EPISODE_OF),
+                    isLive = extras.getBoolean(EXTRA_LIVE, false),
+                    isAudio = extras.getBoolean(EXTRA_AUDIO, false),
+                    isVertical = extras.getBoolean(EXTRA_VERTICAL, false),
+                    restart = extras.getBoolean(EXTRA_RESTART, false),
                 )
             }
         }
@@ -631,6 +736,7 @@ private fun PlaybackScreen(
     feedback: GestureFeedback?,
     canPictureInPicture: Boolean,
     onBack: () -> Unit,
+    onRetry: () -> Unit,
     onPictureInPicture: () -> Unit,
     onLock: () -> Unit,
     onUnlock: () -> Unit,
@@ -645,11 +751,7 @@ private fun PlaybackScreen(
             .background(ComposeColor.Black),
     ) {
         when {
-            errorRes != null -> Text(
-                text = stringResource(errorRes),
-                color = ComposeColor.White,
-                modifier = Modifier.padding(24.dp),
-            )
+            errorRes != null -> PlaybackError(errorRes, onRetry, onBack)
             controller == null -> CircularProgressIndicator()
             else -> AndroidView(
                 factory = { context ->
@@ -759,3 +861,31 @@ private fun PlaybackScreen(
 }
 
 private const val UNLOCK_VISIBLE_MS = 3_000L
+
+/**
+ * Error de reproducción con salida: los controles del reproductor no se pintan
+ * aquí y, en modo inmersivo, sin botones solo quedaba el gesto de atrás.
+ */
+@Composable
+private fun PlaybackError(@StringRes errorRes: Int, onRetry: () -> Unit, onBack: () -> Unit) {
+    // En TV el mando necesita un botón con foco desde el principio.
+    val retryFocus = remember { FocusRequester() }
+    LaunchedEffect(errorRes) { runCatching { retryFocus.requestFocus() } }
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = Modifier.padding(24.dp),
+    ) {
+        Text(
+            text = stringResource(errorRes),
+            color = ComposeColor.White,
+            style = MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            OutlinedButton(onClick = onBack) { Text(stringResource(R.string.action_back)) }
+            Button(onClick = onRetry, modifier = Modifier.focusRequester(retryFocus)) { Text(stringResource(R.string.action_retry)) }
+        }
+    }
+}
+
