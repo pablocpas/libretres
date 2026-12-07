@@ -78,6 +78,7 @@ fun SettingsScreen(
             screen.viewModel.clearCache()
             onMessage(cacheCleared)
         },
+        onCheckUpdates = app.updates::checkNow,
     )
 }
 
@@ -94,6 +95,7 @@ internal fun SettingsContent(
     onSignIn: () -> Unit,
     onSignOut: () -> Unit,
     onClearCache: () -> Unit,
+    onCheckUpdates: () -> Unit = {},
 ) {
     val itemColors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background)
     Column(Modifier.fillMaxSize()) {
@@ -157,6 +159,18 @@ internal fun SettingsContent(
                 headlineContent = { Text(stringResource(R.string.settings_version, versionName)) },
                 supportingContent = { Text(stringResource(R.string.settings_about_summary)) },
                 colors = itemColors,
+            )
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.settings_check_now)) },
+                supportingContent = { Text(stringResource(R.string.settings_check_now_summary)) },
+                colors = itemColors,
+                modifier = Modifier.clickable(onClick = onCheckUpdates),
+            )
+            SwitchRow(
+                title = stringResource(R.string.settings_check_updates),
+                summary = stringResource(R.string.settings_check_updates_summary),
+                checked = settings.checkUpdates,
+                onCheckedChange = { value -> onUpdate { it.copy(checkUpdates = value) } },
             )
         }
     }

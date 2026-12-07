@@ -27,7 +27,10 @@ con el que habla, no al producto.
   Capítulos, Clips, Caras).
 - **Directos** con logo del canal, "● Directo" y progreso de la emisión; los
   programados muestran su horario. **Parrilla** (EPG) por canal y día.
-- **Seguir viendo** local, sin cuenta, con progreso y "visto".
+- **Seguir viendo** local, sin cuenta, con progreso y "visto": tocar continúa;
+  su menú ofrece empezar de cero, ver la ficha o quitarlo (con deshacer).
+- **Mi lista** local, sin cuenta: formatos, episodios y vídeos guardados con
+  "+" en su ficha o, en la TV, manteniendo pulsado OK sobre cualquier tarjeta.
 - **Reproductor** Media3 con panel de ajustes (calidad, velocidad, audio,
   subtítulos), ajuste de imagen, imagen en imagen, bloqueo, gestos (doble toque
   para saltar, deslizar para brillo y volumen), indicador de directo con ventana
@@ -42,7 +45,10 @@ con el que habla, no al producto.
   contraseña solo se usa para entrar y no se guarda; lo que se guarda es la cookie
   de sesión, en el almacenamiento privado de la app.
 - **Ajustes**: imagen en imagen, calidad máxima, reproducción automática,
-  subtítulos por defecto y borrado de caché.
+  subtítulos por defecto, borrado de caché y actualizaciones.
+- **Se actualiza sola**: al abrirla, avisa si hay una versión nueva en
+  *Releases* y, con "Actualizar", la descarga, comprueba su SHA-256 y la instala
+  encima (Android pide confirmación). Ver [Actualizaciones](#actualizaciones).
 - Caché con revalidación por ETag, una sola conexión HTTP/2 para catálogo e
   imágenes y allowlist estricta de hosts.
 
@@ -68,6 +74,21 @@ canales, categorías ni filas.
 Descarga el APK de la sección *Releases* e instálalo en el móvil o en la TV
 (en Android TV, por ejemplo con *Downloader* o `adb install`). La app detecta si
 está en una TV y abre la interfaz de TV aunque el launcher lance la de móvil.
+
+### Actualizaciones
+
+Desde la 0.2.0, la app consulta la última versión publicada en GitHub al abrirla
+(como mucho cada 6 horas) y, si hay una nueva, ofrece actualizar: descarga el APK
+de *Releases*, comprueba su tamaño y su SHA-256 y lo instala con el instalador del
+sistema, que pide confirmación (la primera vez, también permiso para instalar apps
+de LibreTres). Los datos se conservan. Si se elige "Más tarde", esa versión no se
+vuelve a ofrecer en tres días.
+
+Es la única conexión que no tiene que ver con atresplayer: una petición a
+`api.github.com` y, al actualizar, la descarga desde GitHub, con un cliente aparte
+que solo admite esos hosts y no lleva la sesión de atresplayer. Se puede apagar en
+*Ajustes → Avisar de versiones nuevas*, y *Ajustes → Buscar actualizaciones*
+comprueba al momento.
 
 Enlaces: en Android 12 o superior, abrir un enlace de `atresplayer.com`
 directamente en LibreTres requiere activarlo en *Ajustes → Aplicaciones →

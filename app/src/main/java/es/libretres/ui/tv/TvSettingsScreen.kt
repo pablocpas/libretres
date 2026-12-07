@@ -141,6 +141,12 @@ fun TvSettingsScreen(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
         )
+        Button(onClick = app.updates::checkNow) { Text(stringResource(R.string.settings_check_now)) }
+        TvSwitchRow(
+            title = stringResource(R.string.settings_check_updates),
+            summary = stringResource(R.string.settings_check_updates_summary),
+            checked = settings.checkUpdates,
+        ) { value -> screen.viewModel.update { it.copy(checkUpdates = value) } }
     }
 }
 

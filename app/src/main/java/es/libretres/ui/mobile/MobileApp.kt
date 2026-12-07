@@ -109,6 +109,7 @@ fun MobileApp(
     val session by container.session.state.collectAsStateWithLifecycle()
     val nowMillis = rememberNowMillis()
     CompositionLocalProvider(LocalNowMillis provides nowMillis) {
+        UpdatePrompt(container.updates, onMessage = actions.showMessage)
         // Material 3 adaptativo: barra inferior en compacto, rail a partir del ancho
         // medio (rotación, multiventana, plegables). El propio armazón consume los
         // insets de la barra o del rail, así el contenido no los repite.

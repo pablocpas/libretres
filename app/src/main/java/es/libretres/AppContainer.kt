@@ -3,6 +3,7 @@ package es.libretres
 import android.content.Context
 import es.libretres.data.AccountService
 import es.libretres.data.AppSettings
+import es.libretres.data.AppUpdates
 import es.libretres.data.AtresplayerJsonParser
 import es.libretres.data.DefaultCatalogRepository
 import es.libretres.data.DefaultPlaybackRepository
@@ -39,6 +40,8 @@ class AppContainer(context: Context) {
     )
     val playbackRepository = DefaultPlaybackRepository(catalogRepository, parser)
     val settings = AppSettings(context)
+    /** Versiones nuevas desde GitHub Releases, con un cliente propio limitado a GitHub. */
+    val updates = AppUpdates(context, okHttpClient, settings)
     val deepLinkResolver = DeepLinkResolver(catalogRepository)
     val watchHistory = WatchHistory(context.filesDir.resolve("watch-history.json"))
     val favorites = Favorites(context.filesDir.resolve("favorites.json"))

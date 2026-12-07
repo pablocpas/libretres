@@ -19,11 +19,13 @@ data class Settings(
     val autoplayNext: Boolean = true,
     /** Los pódcasts siguen sonando al salir del reproductor, con su notificación. */
     val backgroundAudio: Boolean = true,
+    /** Al abrir la app, consultar en GitHub si hay una versión nueva (ver AppUpdates). */
+    val checkUpdates: Boolean = true,
 )
 
 /**
  * Preferencias del usuario en `SharedPreferences`, expuestas como `StateFlow`.
- * Son cuatro ajustes: DataStore no aporta nada todavía.
+ * Son unos pocos ajustes: DataStore no aporta nada todavía.
  */
 class AppSettings(context: Context) {
     private val prefs: SharedPreferences = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -40,6 +42,7 @@ class AppSettings(context: Context) {
             putBoolean(KEY_SUBTITLES, updated.subtitlesByDefault)
             putBoolean(KEY_AUTOPLAY, updated.autoplayNext)
             putBoolean(KEY_BACKGROUND_AUDIO, updated.backgroundAudio)
+            putBoolean(KEY_CHECK_UPDATES, updated.checkUpdates)
         }
         mutableSettings.update { updated }
     }
@@ -50,6 +53,7 @@ class AppSettings(context: Context) {
         subtitlesByDefault = prefs.getBoolean(KEY_SUBTITLES, false),
         autoplayNext = prefs.getBoolean(KEY_AUTOPLAY, true),
         backgroundAudio = prefs.getBoolean(KEY_BACKGROUND_AUDIO, true),
+        checkUpdates = prefs.getBoolean(KEY_CHECK_UPDATES, true),
     )
 
     private companion object {
@@ -59,5 +63,6 @@ class AppSettings(context: Context) {
         const val KEY_AUTOPLAY = "autoplay_next"
         const val KEY_SUBTITLES = "subtitles_by_default"
         const val KEY_BACKGROUND_AUDIO = "background_audio"
+        const val KEY_CHECK_UPDATES = "check_updates"
     }
 }
