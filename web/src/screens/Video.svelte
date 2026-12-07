@@ -27,7 +27,7 @@
   } from '../lib/domain/models';
   import { AtresplayerUrls } from '../lib/domain/urls';
   import { openExploreEntry, openItem, openProgram, openRow, play } from '../lib/ui/actions';
-  import { videoFacts, type FichaTab } from '../lib/ui/ficha';
+  import { moreVideosTabTitle, videoExtraDetails, type FichaTab } from '../lib/ui/ficha';
   import { recallItem } from '../lib/ui/nav.svelte';
   import { preloadPlayer } from '../lib/ui/playerPreload';
   import { errorText, fichaTitleOf, htmlToParagraphs, programTitleOf, videoDetailMetaLine } from '../lib/ui/text';
@@ -70,16 +70,28 @@
 
   const chaptersHasMore = $derived(chaptersPage + 1 < chaptersTotalPages);
   const castItems = $derived(related.filter((r) => isCastRow(r.row)).flatMap((r) => r.items));
-  const nonCastRelated = $derived(related.filter((r) => !isCastRow(r.row) && (r.loading || r.items.length > 0)));
-  const facts = $derived(videoFacts(item, tags, channel?.title ?? null));
-  const hasDetails = $derived(facts.rows.length > 0 || facts.tags.length > 0 || castItems.length > 0);
+  const videoSections = $derived(related.filter((r) => !isCastRow(r.row) && !r.loading && r.items.length > 0));
+  const extraDetails = $derived(videoExtraDetails(item, tags, channel?.title ?? null));
+  const hasDetails = $derived(extraDetails.rows.length > 0 || extraDetails.tags.length > 0 || castItems.length > 0);
 
   const tabs = $derived.by((): FichaTab[] => {
     const out: FichaTab[] = [];
     if (chapters.length > 0 || chaptersError) out.push('EPISODES');
-    if (nonCastRelated.length > 0) out.push('RELATED');
+    if (videoSections.length > 0) out.push('MORE_VIDEOS');
     if (hasDetails) out.push('DETAILS');
     return out;
+  });
+
+  const tabLabels = $derived<Partial<Record<FichaTab, string>>>({
+    MORE_VIDEOS: moreVideosTabTitle(videoSections.map((s) => s.row)),
+    DETAILS:
+      tabs.length === 1 && extraDetails.rows.length === 0
+        ? castItems.length && extraDetails.tags.length === 0
+          ? 'Reparto'
+          : !castItems.length && extraDetails.tags.length
+            ? 'Etiquetas'
+            : 'Detalles'
+        : 'Detalles',
   });
 
   let selectedTab = $state<FichaTab | null>(null);
@@ -111,7 +123,7 @@
     startOverHref = page.startOverHref;
     isLoading = false;
 
-    if (item.channelId) {
+    if (item.channelId && item.channelId !== AtresplayerUrls.HOME_CHANNEL_ID) {
       repository.loadChannels({ signal }).then((r) => {
         if (!signal.aborted) channel = r.value[item.channelId!] ?? null;
       }, () => {});
@@ -197,12 +209,14 @@
   const episodeSubtitle = $derived(programName ? item.title : item.subtitle);
   const synopsis = $derived(htmlToParagraphs(item.description));
   const backdrop = $derived(backdropUrlOf(item.images));
-  const channelLogo = $derived(channel?.whiteLogoUrl ?? channel?.logoUrl ?? item.channelLogoUrl ?? null);
+  const channelLogo = $derived(
+    item.channelId === AtresplayerUrls.HOME_CHANNEL_ID ? null : (channel?.whiteLogoUrl ?? channel?.logoUrl ?? item.channelLogoUrl ?? null),
+  );
   const shareUrl = $derived(AtresplayerUrls.webUrl(item.webPath));
   const cardClass = (layout: RowLayout) => (layout === 'POSTER' ? 'poster' : layout === 'SQUARE' ? 'square' : 'landscape');
 </script>
 
-<FichaFrame title={headerTitle} {shareUrl} {tabs} {current} onselect={(tab) => (selectedTab = tab)} {scroller}>
+<FichaFrame title={headerTitle} {shareUrl} {tabs} {tabLabels} {current} onselect={(tab) => (selectedTab = tab)} {scroller}>
   {#snippet header()}
     <FichaHeader
       backdropUrl={backdrop}
@@ -213,7 +227,6 @@
       meta={videoDetailMetaLine(item)}
       claim={item.claim && !item.hideClaim ? item.claim : null}
       {synopsis}
-      {facts}
       progress={resume ? entryProgress(resume) : null}
     >
       {#snippet actions()}
@@ -267,9 +280,9 @@
         <div class="more" bind:this={sentinel}><button class="btn btn-text" onclick={loadMoreChapters}>Cargar más</button></div>
       {/if}
     {/if}
-  {:else if current === 'RELATED'}
+  {:else if current === 'MORE_VIDEOS'}
     <div class="related-list">
-      {#each nonCastRelated as section (section.row.id)}
+      {#each videoSections as section (section.row.id)}
         <section>
           <div class="rel-head">
             {#if section.items.length >= 4 && section.row.contentUrl}
@@ -281,25 +294,21 @@
               <h3 class="section-title">{section.title}</h3>
             {/if}
           </div>
-          {#if section.loading}
-            <Panels kind="loading" compact />
-          {:else}
-            <Carousel label={section.title}>
-              {#each section.items as rel (rel.id)}
-                <div class="w-{cardClass(section.row.layout)}">
-                  <ItemCard item={rel} layout={section.row.layout} size={section.row.size} onclick={() => openItem(rel)} />
-                </div>
-              {/each}
-            </Carousel>
-          {/if}
+          <Carousel label={section.title}>
+            {#each section.items as rel (rel.id)}
+              <div class="w-{cardClass(section.row.layout)}">
+                <ItemCard item={rel} layout={section.row.layout} size={section.row.size} onclick={() => openItem(rel)} />
+              </div>
+            {/each}
+          </Carousel>
         </section>
       {/each}
     </div>
   {:else if current === 'DETAILS'}
     <div class="details">
-      {#if facts.rows.length}
+      {#if extraDetails.rows.length}
         <dl class="facts-grid">
-          {#each facts.rows as row (row.label)}
+          {#each extraDetails.rows as row (row.label)}
             <div class="fact-item">
               <dt>{row.label}</dt>
               <dd>{row.value}</dd>
@@ -308,11 +317,13 @@
         </dl>
       {/if}
 
-      {#if facts.tags.length}
+      {#if extraDetails.tags.length}
         <div>
-          <h3 class="sub-heading">Etiquetas</h3>
+          {#if tabs.length > 1 || extraDetails.rows.length > 0 || castItems.length > 0}
+            <h3 class="sub-heading">Etiquetas</h3>
+          {/if}
           <div class="tags">
-            {#each facts.tags as tag (tag.contentUrl)}
+            {#each extraDetails.tags as tag (tag.contentUrl)}
               <button class="chip" onclick={() => openExploreEntry(tag)}>{tag.title}</button>
             {/each}
           </div>
@@ -321,7 +332,9 @@
 
       {#if castItems.length}
         <div>
-          <h3 class="sub-heading">Reparto</h3>
+          {#if tabs.length > 1 || extraDetails.rows.length > 0 || extraDetails.tags.length > 0}
+            <h3 class="sub-heading">Reparto</h3>
+          {/if}
           <div class="cast-grid">
             {#each castItems as person (person.id)}
               <button class="cast-card" onclick={() => openItem(person)}>

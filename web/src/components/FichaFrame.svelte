@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { share } from '../lib/ui/actions';
-  import { FICHA_TAB_TITLES, type FichaTab } from '../lib/ui/ficha';
+  import type { FichaTab } from '../lib/ui/ficha';
   import { nav } from '../lib/ui/nav.svelte';
   import Icon from './Icon.svelte';
 
@@ -13,6 +13,7 @@
     title,
     shareUrl = null,
     tabs,
+    tabLabels = {},
     current,
     onselect,
     scroller,
@@ -22,12 +23,20 @@
     title: string;
     shareUrl?: string | null;
     tabs: FichaTab[];
+    tabLabels?: Partial<Record<FichaTab, string>>;
     current: FichaTab | null;
     onselect: (tab: FichaTab) => void;
     scroller: HTMLElement | undefined;
     header: Snippet;
     children: Snippet;
   } = $props();
+
+  const DEFAULT_LABELS: Record<FichaTab, string> = {
+    EPISODES: 'Capítulos',
+    MORE_VIDEOS: 'Más vídeos',
+    DETAILS: 'Detalles',
+  };
+  const labelOf = (tab: FichaTab) => tabLabels[tab] ?? DEFAULT_LABELS[tab];
 
   let collapsed = $state(false);
   let headerEl = $state<HTMLElement>();
@@ -80,12 +89,12 @@
         aria-selected={tab === current}
         tabindex={tab === current ? 0 : -1}
         class:active={tab === current}
-        onclick={() => selectTab(tab)}>{FICHA_TAB_TITLES[tab]}</button
+        onclick={() => selectTab(tab)}>{labelOf(tab)}</button
       >
     {/each}
   </div>
-{:else if current}
-  <h2 class="section-title single">{FICHA_TAB_TITLES[current]}</h2>
+{:else if current && labelOf(current)}
+  <h2 class="section-title single">{labelOf(current)}</h2>
 {/if}
 
 <div class="content" role={tabs.length > 1 ? 'tabpanel' : undefined}>

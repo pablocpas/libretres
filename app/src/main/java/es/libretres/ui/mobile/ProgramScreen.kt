@@ -43,6 +43,7 @@ import es.libretres.ui.ProgramUiState
 import es.libretres.ui.SectionState
 import es.libretres.ui.ageRatingLabel
 import es.libretres.ui.castItems
+import es.libretres.ui.durationLabel
 import es.libretres.ui.facts
 import es.libretres.ui.programBody
 import es.libretres.ui.programTabs
@@ -134,7 +135,7 @@ internal fun ProgramContent(
                 backdropUrl = detail?.backdropUrl(),
                 title = detail?.title ?: state.title,
                 scrollOffset = scrollOffset,
-                meta = detail?.metaLine(),
+                meta = detail?.metaLine(durationMs = state.episodes.singleOrNull()?.durationMs.takeIf { body == ProgramBody.SingleVideo }),
                 claim = detail?.claim,
                 synopsis = detail?.description?.let(::AnnotatedString),
                 progress = (suggestion as? PlaySuggestion.Continue)?.entry?.progress,
@@ -229,12 +230,13 @@ internal fun ProgramContent(
     }
 }
 
-/** "Canal 1 · Drama · 2023 · +12": lo que sitúa el formato de un vistazo. */
+/** "Canal 1 · Drama · 2023 · 1 h 48 min · +12": lo que sitúa el formato de un vistazo. */
 @Composable
-private fun FormatDetail.metaLine(): String? = listOfNotNull(
-    channelTitle,
+private fun FormatDetail.metaLine(durationMs: Long? = null): String? = listOfNotNull(
+    channelTitle?.takeUnless { it.equals("atresplayer", ignoreCase = true) },
     genre,
     productionYear,
+    durationMs?.let(::durationLabel),
     ageRating?.ageRatingLabel(),
 ).takeIf { it.isNotEmpty() }?.joinToString(" · ")
 

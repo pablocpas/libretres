@@ -14,6 +14,7 @@ import {
 import { choosePlaybackSource, hasOnlyProtected, normalizeMimeType, SHAKA_DASH, SHAKA_HLS } from '../src/lib/domain/playback';
 import { isSingleVideoOf, programBody } from '../src/lib/domain/programBody';
 import { AtresplayerUrls } from '../src/lib/domain/urls';
+import { formatExtraDetails, moreVideosTabTitle } from '../src/lib/ui/ficha';
 
 describe('hostPolicy', () => {
   it('acepta solo HTTPS en los dominios permitidos', () => {
@@ -116,5 +117,34 @@ describe('CatalogModels y ProgramBody', () => {
     expect(url).toContain('entityType=ATPEpisode');
     expect(url).toContain('formatId=fmt1');
     expect(isFlatCandidate(rows[0])).toBe(true);
+    expect(moreVideosTabTitle([rows[0], rows[1]])).toBe('Más vídeos');
+    expect(moreVideosTabTitle([rows[1]])).toBe('Relacionado');
+  });
+
+  it('evita duplicar año, edad, género y canal raíz en Detalles respecto a la cabecera', () => {
+    const extra = formatExtraDetails(
+      {
+        id: 'fmt1',
+        title: 'Blade Trinity',
+        description: 'Sinopsis',
+        images: {},
+        seasons: [],
+        ageRating: 'PLUS_18',
+        category: 'Cine',
+        genre: 'Acción',
+        channelTitle: 'atresplayer',
+        channelLogoUrl: null,
+        productionYear: '2004',
+        claim: null,
+        originalTitle: 'Blade: Trinity',
+        monoChapter: true,
+        webPath: '/cine/blade-trinity/',
+        playerHref: null,
+        tags: [],
+      },
+      'atresplayer',
+      AtresplayerUrls.HOME_CHANNEL_ID,
+    );
+    expect(extra.rows.map((r) => r.label)).toEqual(['Categoría', 'Título original']);
   });
 });

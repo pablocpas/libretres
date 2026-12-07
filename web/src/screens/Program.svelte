@@ -28,7 +28,13 @@
   import { programBody } from '../lib/domain/programBody';
   import { AtresplayerUrls } from '../lib/domain/urls';
   import { openExploreEntry, openItem, openRow, play } from '../lib/ui/actions';
-  import { formatFacts, suggestPlay, suggestionLabel, type FichaTab } from '../lib/ui/ficha';
+  import {
+    formatExtraDetails,
+    moreVideosTabTitle,
+    suggestPlay,
+    suggestionLabel,
+    type FichaTab,
+  } from '../lib/ui/ficha';
   import { recallItem } from '../lib/ui/nav.svelte';
   import { preloadPlayer } from '../lib/ui/playerPreload';
   import { errorText, formatMetaLine, htmlToParagraphs } from '../lib/ui/text';
@@ -99,6 +105,7 @@
 
   let detail = $state<FormatDetail | null>(untrack(() => (known ? formatDetailFromItem(known) : null)));
   let title = $state(untrack(() => initialTitle || known?.title || ''));
+  let channelId = $state<string | null>(untrack(() => known?.channelId ?? null));
   let channel = $state<Channel | null>(null);
   let selectedSeasonId = $state<string | null>(null);
   let episodes = $state<CatalogItem[]>([]);
@@ -116,19 +123,32 @@
   const hasMore = $derived(page + 1 < totalPages);
   const body = $derived(programBody({ formatId: id, detail, episodes, isLoading, error }));
   const castItems = $derived(related.filter((r) => isCastRow(r.row)).flatMap((r) => r.items));
-  const nonCastRelated = $derived(related.filter((r) => !isCastRow(r.row) && (r.loading || r.items.length > 0)));
-  const facts = $derived(detail ? formatFacts(detail, channel?.title ?? null) : null);
+  /** Solo filas cargadas con elementos: las pestañas aparecen cuando hay contenido real, nunca parpadean. */
+  const videoSections = $derived(related.filter((r) => !isCastRow(r.row) && !r.loading && r.items.length > 0));
+  const extraDetails = $derived(detail ? formatExtraDetails(detail, channel?.title ?? null, channelId) : null);
   const hasDetails = $derived(
-    Boolean(facts && (facts.rows.length > 0 || facts.tags.length > 0)) || castItems.length > 0,
+    Boolean(extraDetails && (extraDetails.rows.length > 0 || extraDetails.tags.length > 0)) || castItems.length > 0,
   );
 
   const tabs = $derived.by((): FichaTab[] => {
     if (body.type === 'loading') return [];
     const out: FichaTab[] = [];
     if (body.type === 'episodes' || body.type === 'noEpisodes') out.push('EPISODES');
-    if (nonCastRelated.length > 0) out.push('RELATED');
+    if (videoSections.length > 0) out.push('MORE_VIDEOS');
     if (hasDetails) out.push('DETAILS');
     return out;
+  });
+
+  const tabLabels = $derived<Partial<Record<FichaTab, string>>>({
+    MORE_VIDEOS: moreVideosTabTitle(videoSections.map((s) => s.row)),
+    DETAILS:
+      tabs.length === 1 && !(extraDetails?.rows.length)
+        ? castItems.length && !(extraDetails?.tags.length)
+          ? 'Reparto'
+          : !(castItems.length) && extraDetails?.tags.length
+            ? 'Etiquetas'
+            : 'Detalles'
+        : 'Detalles',
   });
 
   let selectedTab = $state<FichaTab | null>(null);
@@ -161,9 +181,12 @@
     title = merged.title || title;
 
     if (pageDetail.item.channelId) {
-      repository.loadChannels({ signal }).then((r) => {
-        if (!signal.aborted) channel = r.value[pageDetail.item.channelId!] ?? null;
-      }, () => {});
+      channelId = pageDetail.item.channelId;
+      if (pageDetail.item.channelId !== AtresplayerUrls.HOME_CHANNEL_ID) {
+        repository.loadChannels({ signal }).then((r) => {
+          if (!signal.aborted) channel = r.value[pageDetail.item.channelId!] ?? null;
+        }, () => {});
+      }
     }
 
     episodesUrl = AtresplayerUrls.formatContentUrl(id, selectedSeasonId, pageDetail.rows);
@@ -287,7 +310,9 @@
   const singleVideoDuration = $derived(body.type === 'singleVideo' ? episodes[0]?.durationMs ?? null : null);
   const synopsis = $derived(htmlToParagraphs(detail?.description));
   const backdrop = $derived(detail ? backdropUrlOf(detail.images) : known ? backdropUrlOf(known.images) : null);
-  const channelLogo = $derived(channel?.whiteLogoUrl ?? channel?.logoUrl ?? detail?.channelLogoUrl ?? null);
+  const channelLogo = $derived(
+    channelId === AtresplayerUrls.HOME_CHANNEL_ID ? null : (channel?.whiteLogoUrl ?? channel?.logoUrl ?? detail?.channelLogoUrl ?? null),
+  );
   const shareUrl = $derived(AtresplayerUrls.webUrl(detail?.webPath));
 
   const favoriteItem = $derived.by((): CatalogItem => {
@@ -305,7 +330,7 @@
   const cardClass = (layout: RowLayout) => (layout === 'POSTER' ? 'poster' : layout === 'SQUARE' ? 'square' : 'landscape');
 </script>
 
-<FichaFrame {title} {shareUrl} {tabs} {current} onselect={(tab) => (selectedTab = tab)} {scroller}>
+<FichaFrame {title} {shareUrl} {tabs} {tabLabels} {current} onselect={(tab) => (selectedTab = tab)} {scroller}>
   {#snippet header()}
     <FichaHeader
       backdropUrl={backdrop}
@@ -314,7 +339,6 @@
       meta={detail ? formatMetaLine(detail, singleVideoDuration) : null}
       claim={detail?.claim}
       {synopsis}
-      {facts}
       progress={suggestion?.type === 'continue' ? entryProgress(suggestion.entry) : null}
     >
       {#snippet actions()}
@@ -374,9 +398,9 @@
         <div class="more" bind:this={sentinel}><button class="btn btn-text" onclick={loadMore}>Cargar más</button></div>
       {/if}
     {/if}
-  {:else if current === 'RELATED'}
+  {:else if current === 'MORE_VIDEOS'}
     <div class="related-list">
-      {#each nonCastRelated as section (section.row.id)}
+      {#each videoSections as section (section.row.id)}
         <section class="rel-section">
           <div class="rel-head">
             {#if section.items.length >= 4 && section.row.contentUrl}
@@ -388,25 +412,21 @@
               <h3 class="section-title">{section.title}</h3>
             {/if}
           </div>
-          {#if section.loading}
-            <Panels kind="loading" compact />
-          {:else}
-            <Carousel label={section.title}>
-              {#each section.items as rel (rel.id)}
-                <div class="w-{cardClass(section.row.layout)}">
-                  <ItemCard item={rel} layout={section.row.layout} size={section.row.size} onclick={() => openItem(rel)} />
-                </div>
-              {/each}
-            </Carousel>
-          {/if}
+          <Carousel label={section.title}>
+            {#each section.items as rel (rel.id)}
+              <div class="w-{cardClass(section.row.layout)}">
+                <ItemCard item={rel} layout={section.row.layout} size={section.row.size} onclick={() => openItem(rel)} />
+              </div>
+            {/each}
+          </Carousel>
         </section>
       {/each}
     </div>
   {:else if current === 'DETAILS'}
     <div class="details">
-      {#if facts?.rows.length}
+      {#if extraDetails?.rows.length}
         <dl class="facts-grid">
-          {#each facts.rows as row (row.label)}
+          {#each extraDetails.rows as row (row.label)}
             <div class="fact-item">
               <dt>{row.label}</dt>
               <dd>{row.value}</dd>
@@ -415,11 +435,13 @@
         </dl>
       {/if}
 
-      {#if facts?.tags.length}
+      {#if extraDetails?.tags.length}
         <div class="tags-block">
-          <h3 class="sub-heading">Etiquetas</h3>
+          {#if tabs.length > 1 || extraDetails.rows.length > 0 || castItems.length > 0}
+            <h3 class="sub-heading">Etiquetas</h3>
+          {/if}
           <div class="tags">
-            {#each facts.tags as tag (tag.contentUrl)}
+            {#each extraDetails.tags as tag (tag.contentUrl)}
               <button class="chip" onclick={() => openExploreEntry(tag)}>{tag.title}</button>
             {/each}
           </div>
@@ -428,7 +450,9 @@
 
       {#if castItems.length}
         <div class="cast-block">
-          <h3 class="sub-heading">Reparto</h3>
+          {#if tabs.length > 1 || extraDetails?.rows.length || extraDetails?.tags.length}
+            <h3 class="sub-heading">Reparto</h3>
+          {/if}
           <div class="cast-grid">
             {#each castItems as person (person.id)}
               <button class="cast-card" onclick={() => openItem(person)}>

@@ -1,13 +1,14 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import type { Facts } from '../lib/ui/ficha';
   import Artwork from './Artwork.svelte';
   import CardParts from './CardParts.svelte';
   import Icon from './Icon.svelte';
 
   /**
    * Cabecera de ficha: imagen a sangre (preferentemente `HORIZONTAL_CLEAN_LEFT_MARGIN`)
-   * con el título encima y, debajo, subtítulo, metadatos, reclamo, acciones y sinopsis.
+   * con el título encima y, debajo, subtítulo, línea de datos, reclamo, acciones y
+   * sinopsis plegable. Los datos adicionales (reparto, etiquetas, etc.) van en su
+   * sección propia sin duplicar lo que ya se lee aquí.
    */
   let {
     backdropUrl,
@@ -18,7 +19,6 @@
     meta = null,
     claim = null,
     synopsis = [],
-    facts = null,
     progress = null,
     actions,
   }: {
@@ -30,7 +30,6 @@
     meta?: string | null;
     claim?: string | null;
     synopsis?: string[];
-    facts?: Facts | null;
     progress?: number | null;
     actions?: Snippet;
   } = $props();
@@ -39,12 +38,8 @@
   let truncated = $state(false);
   let about = $state<HTMLElement>();
 
-  const rows = $derived(facts?.rows ?? []);
-  const visibleRows = $derived(expanded ? rows : rows.slice(0, facts?.compactRowCount ?? 0));
-
   $effect(() => {
     void synopsis;
-    void visibleRows;
     if (!about || expanded) return;
     const check = () => {
       truncated = [...about!.querySelectorAll<HTMLElement>('.clamp')].some((el) => el.scrollHeight > el.clientHeight + 1);
@@ -81,17 +76,12 @@
     {#if claim?.trim()}<p class="claim">{claim}</p>{/if}
     {#if actions}<div class="actions">{@render actions()}</div>{/if}
     {#if progress != null}<div class="progress"><CardParts part="progress" value={progress} /></div>{/if}
-    {#if synopsis.length || rows.length}
+    {#if synopsis.length}
       <div class="about" class:expanded bind:this={about}>
-        {#if synopsis.length}
-          <div class="synopsis clamp">
-            {#each synopsis as paragraph, i (i)}<p>{paragraph}</p>{/each}
-          </div>
-        {/if}
-        {#each visibleRows as row (row.label)}
-          <p class="fact clamp"><strong>{row.label}:</strong> {row.value}</p>
-        {/each}
-        {#if expanded || truncated || rows.length > visibleRows.length}
+        <div class="synopsis clamp">
+          {#each synopsis as paragraph, i (i)}<p>{paragraph}</p>{/each}
+        </div>
+        {#if expanded || truncated}
           <button class="more" onclick={() => (expanded = !expanded)} aria-expanded={expanded}>{expanded ? 'menos' : 'más'}</button>
         {/if}
       </div>
@@ -252,21 +242,6 @@
     line-clamp: 3;
     -webkit-box-orient: vertical;
     overflow: hidden;
-  }
-
-  .fact {
-    margin-top: 6px;
-  }
-
-  .about:not(.expanded) .fact {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .fact strong {
-    color: var(--text);
-    font-weight: 500;
   }
 
   .more {

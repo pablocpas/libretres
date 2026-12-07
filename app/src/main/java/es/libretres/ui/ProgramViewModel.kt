@@ -155,7 +155,7 @@ class ProgramViewModel(
             // Qué fila es "el contenido del formato" es una regla del catálogo, no
             // de la pantalla: vive (y se prueba) en `formatContentUrl`.
             episodesUrl = AtresplayerUrls.formatContentUrl(mutableUiState.value.formatId, seasonId, detail.rows)
-            detail.item.channelId?.let { channelId ->
+            detail.item.channelId?.takeIf { it != AtresplayerUrls.HOME_CHANNEL_ID }?.let { channelId ->
                 sectionsScope.launch {
                     try {
                         repository.loadChannels().value[channelId]
