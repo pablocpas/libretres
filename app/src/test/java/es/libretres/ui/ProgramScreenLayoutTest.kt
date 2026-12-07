@@ -1,5 +1,7 @@
 package es.libretres.ui
 
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithText
 import android.graphics.Bitmap
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -97,13 +99,21 @@ class ProgramScreenLayoutTest {
 
     @Test
     fun `la sinopsis va en la cabecera, plegada y alineada con el margen`() {
-        show("sinopsis", fromCard, suggestion = PlaySuggestion.Play(episodes.first()))
+        val long = fromCard.copy(description = List(12) { fromCard.description!! }.joinToString(" "))
+        show("sinopsis", long, suggestion = PlaySuggestion.Play(episodes.first()))
 
         // Se lee antes de decidir: en una pestaña obligaba a un toque de más.
-        val parrafo = rule.onNodeWithText(fromCard.description!!).getUnclippedBoundsInRoot()
+        val parrafo = rule.onNodeWithText(long.description!!).getUnclippedBoundsInRoot()
         assertEquals("la sinopsis empieza en el margen", 16.dp, parrafo.left)
         val mas = rule.onNodeWithText("más").getUnclippedBoundsInRoot()
         assertEquals("el botón no puede quedar sangrado respecto al texto", parrafo.left, mas.left)
+    }
+
+    @Test
+    fun `una sinopsis que cabe entera no ofrece más`() {
+        show("sinopsis-corta", fromCard.copy(description = "Breve."), suggestion = PlaySuggestion.Play(episodes.first()))
+        rule.onNodeWithText("Breve.").assertIsDisplayed()
+        rule.onAllNodesWithText("más").assertCountEquals(0)
     }
 
     @Test

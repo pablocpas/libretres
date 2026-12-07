@@ -93,6 +93,9 @@ private class TopAlignedSpec(private val topPx: Float) : BringIntoViewSpec {
 /** Margen superior + título de fila + separación: la fila enfocada arranca aquí. */
 internal val TvFocusedRowTop = 76.dp
 
+/** En las fichas, sobre la fila enfocada caben su título y la fila de temporadas. */
+internal val TvFichaFocusedRowTop = 132.dp
+
 /** Aire para que la tarjeta enfocada (ampliada un 8 % con borde y brillo) no se corte en el borde de la lista. */
 internal val TvFocusScaleRoom = 16.dp
 

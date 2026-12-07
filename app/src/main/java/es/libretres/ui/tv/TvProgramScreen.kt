@@ -1,5 +1,8 @@
 package es.libretres.ui.tv
 
+import kotlinx.coroutines.launch
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -80,6 +82,8 @@ fun TvProgramScreen(
     val favorite = favorites?.let { rememberFavoriteToggle(it, state.favoriteItem(item)) }
     val context = LocalContext.current
     val background = MaterialTheme.colorScheme.background
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
 
     if (state.isLoading && state.detail == null && state.episodes.isEmpty()) {
         TvCenterMessage(stringResource(R.string.state_loading))
@@ -112,24 +116,30 @@ fun TvProgramScreen(
                     .background(Brush.verticalGradient(0.35f to Color.Transparent, 1f to background)),
             )
         }
-        LazyColumn(
+        // Más margen que en la portada: sobre los capítulos van su título y las temporadas.
+        ProvideTvVerticalScroll(top = TvFichaFocusedRowTop) { LazyColumn(
+            state = listState,
             contentPadding = PaddingValues(top = TvVerticalMargin, bottom = TvVerticalMargin),
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().tvTopFade(),
         ) {
             item(key = "header") {
-                TvProgramHeader(
-                    title = state.title,
-                    detail = state.detail,
-                    suggestion = screen.suggestion,
-                    onPlay = { target, restart -> onPlay(target, restart, false) },
-                    favorite = favorite,
-                )
+                // Con el foco en la cabecera, la página entera vuelve arriba: el título
+                // no puede quedar cortado por haber bajado antes a una fila.
+                Box(Modifier.onFocusChanged { if (it.hasFocus) scope.launch { listState.animateScrollToItem(0) } }) {
+                    TvProgramHeader(
+                        title = state.title,
+                        detail = state.detail,
+                        suggestion = screen.suggestion,
+                        onPlay = { target, restart -> onPlay(target, restart, false) },
+                        favorite = favorite,
+                    )
+                }
             }
             state.detail?.takeIf { it.seasons.size > 1 && !it.monoChapter }?.seasons?.let { seasons ->
                 item(key = "seasons") {
                     val choices = listOf(SeasonChoice(null, stringResource(R.string.program_all_seasons))) +
                         seasons.map { SeasonChoice(it.id, it.title) }
-                    LazyRow(
+                    TvLazyRow(
                         contentPadding = TvRowPadding,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier
@@ -214,7 +224,7 @@ fun TvProgramScreen(
                     )
                 }
             }
-        }
+        } }
     }
 }
 
@@ -254,7 +264,7 @@ internal fun TvDetailsPanel(
         }
         if (format.tags.isNotEmpty()) {
             Spacer(Modifier.height(12.dp))
-            LazyRow(
+            TvLazyRow(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.focusRestorer(),
             ) {
@@ -273,7 +283,7 @@ internal fun TvDetailsPanel(
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(bottom = 12.dp),
             )
-            LazyRow(
+            TvLazyRow(
                 horizontalArrangement = Arrangement.spacedBy(20.dp),
                 modifier = Modifier.focusRestorer(),
             ) {
@@ -419,7 +429,7 @@ internal fun TvEpisodeRow(
             TvSectionTitle(title)
             Spacer(Modifier.height(12.dp))
         }
-        LazyRow(
+        TvLazyRow(
             state = listState,
             contentPadding = TvRowPadding,
             horizontalArrangement = Arrangement.spacedBy(20.dp),

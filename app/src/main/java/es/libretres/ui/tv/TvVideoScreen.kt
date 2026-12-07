@@ -1,5 +1,9 @@
 package es.libretres.ui.tv
 
+import kotlinx.coroutines.launch
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -64,6 +68,8 @@ fun TvVideoScreen(
     val favorite = favorites?.let { rememberFavoriteToggle(it, state.item) }
     val context = LocalContext.current
     val background = MaterialTheme.colorScheme.background
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
 
     if (state.isLoading && state.detail == null && state.item.images.isEmpty()) {
         TvCenterMessage(stringResource(R.string.state_loading))
@@ -96,94 +102,100 @@ fun TvVideoScreen(
                     .background(Brush.verticalGradient(0.35f to Color.Transparent, 1f to background)),
             )
         }
-        LazyColumn(
+        // Más margen que en la portada: sobre los capítulos van su título y las temporadas.
+        ProvideTvVerticalScroll(top = TvFichaFocusedRowTop) { LazyColumn(
+            state = listState,
             contentPadding = PaddingValues(top = TvVerticalMargin, bottom = TvVerticalMargin),
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().tvTopFade(),
         ) {
             item(key = "header") {
-                Column(
-                    Modifier
-                        .fillMaxWidth(0.65f)
-                        .padding(horizontal = TvHorizontalMargin),
-                ) {
-                    Text(
-                        text = state.item.fichaTitle,
-                        style = MaterialTheme.typography.headlineLarge,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    if (state.item.programTitle != null) {
-                        Spacer(Modifier.height(4.dp))
+                // Con el foco en la cabecera, la página entera vuelve arriba: el título
+                // no puede quedar cortado por haber bajado antes a una fila.
+                Box(Modifier.onFocusChanged { if (it.hasFocus) scope.launch { listState.animateScrollToItem(0) } }) {
+                    Column(
+                        Modifier
+                            .fillMaxWidth(0.65f)
+                            .padding(horizontal = TvHorizontalMargin),
+                    ) {
                         Text(
-                            text = state.item.title,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f),
+                            text = state.item.fichaTitle,
+                            style = MaterialTheme.typography.headlineLarge,
+                            fontWeight = FontWeight.Bold,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
-                    }
-                    state.item.detailMetaLine(context)?.let { meta ->
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            text = meta,
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
-                        )
-                    }
-                    if (state.item.requiresAccount && !signedIn) {
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            text = stringResource(R.string.blocked_login),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                    state.facts.description?.takeIf { it.isNotBlank() }?.let { synopsis ->
-                        Spacer(Modifier.height(12.dp))
-                        Text(
-                            text = synopsis,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f),
-                            maxLines = 4,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    Spacer(Modifier.height(20.dp))
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Button(
-                            onClick = { onPlay(state.item, false, false) },
-                            modifier = Modifier.initialFocus(),
-                        ) {
+                        if (state.item.programTitle != null) {
+                            Spacer(Modifier.height(4.dp))
                             Text(
-                                when {
-                                    screen.resume != null -> stringResource(R.string.action_continue)
-                                    state.item.live != null -> stringResource(R.string.action_go_live)
-                                    else -> stringResource(R.string.action_play)
-                                },
+                                text = state.item.title,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f),
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
-                        if (screen.resume != null) {
-                            Button(onClick = { onPlay(state.item, true, false) }) {
-                                Text(stringResource(R.string.action_restart))
+                        state.item.detailMetaLine(context)?.let { meta ->
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                text = meta,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
+                            )
+                        }
+                        if (state.item.requiresAccount && !signedIn) {
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                text = stringResource(R.string.blocked_login),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                        state.facts.description?.takeIf { it.isNotBlank() }?.let { synopsis ->
+                            Spacer(Modifier.height(12.dp))
+                            Text(
+                                text = synopsis,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f),
+                                maxLines = 4,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        Spacer(Modifier.height(20.dp))
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Button(
+                                onClick = { onPlay(state.item, false, false) },
+                                modifier = Modifier.initialFocus(),
+                            ) {
+                                Text(
+                                    when {
+                                        screen.resume != null -> stringResource(R.string.action_continue)
+                                        state.item.live != null -> stringResource(R.string.action_go_live)
+                                        else -> stringResource(R.string.action_play)
+                                    },
+                                )
                             }
-                        }
-                        if (state.item.live?.let { !it.isRecording } == true) {
-                            Button(onClick = { onPlay(state.item, false, true) }) {
-                                Text(stringResource(R.string.action_start_over))
+                            if (screen.resume != null) {
+                                Button(onClick = { onPlay(state.item, true, false) }) {
+                                    Text(stringResource(R.string.action_restart))
+                                }
                             }
+                            if (state.item.live?.let { !it.isRecording } == true) {
+                                Button(onClick = { onPlay(state.item, false, true) }) {
+                                    Text(stringResource(R.string.action_start_over))
+                                }
+                            }
+                            // Subir a la serie desde el capítulo, con el mando.
+                            state.item.programEntry()?.let { program ->
+                                TvChoiceButton(
+                                    label = stringResource(R.string.action_see_all_chapters),
+                                    selected = false,
+                                ) { onOpenItem(program) }
+                            }
+                            favorite?.let { TvFavoriteButton(it) }
                         }
-                        // Subir a la serie desde el capítulo, con el mando.
-                        state.item.programEntry()?.let { program ->
-                            TvChoiceButton(
-                                label = stringResource(R.string.action_see_all_chapters),
-                                selected = false,
-                            ) { onOpenItem(program) }
-                        }
-                        favorite?.let { TvFavoriteButton(it) }
                     }
                 }
             }
@@ -259,6 +271,6 @@ fun TvVideoScreen(
                     )
                 }
             }
-        }
+        } }
     }
 }

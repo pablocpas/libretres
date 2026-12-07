@@ -1,5 +1,9 @@
 package es.libretres.ui.mobile
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.clickable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -35,7 +39,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -376,12 +379,17 @@ internal fun FichaTabs(tabs: List<ProgramTab>, current: ProgramTab?, onSelect: (
     }
 }
 
-/** La pestaña elegida, recordada por posición y acotada a las que existan ahora. */
+/**
+ * La pestaña elegida, recordada por identidad: si al terminar de cargar aparece otra
+ * delante (Capítulos tras Más vídeos), la elegida no cambia por quedar en otra posición.
+ */
 @Composable
 internal fun rememberSelectedTab(tabs: List<ProgramTab>): Pair<ProgramTab?, (ProgramTab) -> Unit> {
-    var selected by rememberSaveable { mutableIntStateOf(0) }
-    val current = tabs.getOrNull(selected) ?: tabs.firstOrNull()
-    return current to { tab -> selected = tabs.indexOf(tab) }
+    var selectedName by rememberSaveable { mutableStateOf<String?>(null) }
+    val current = selectedName
+        ?.let { name -> tabs.firstOrNull { it.name == name } }
+        ?: tabs.firstOrNull()
+    return current to { tab -> selectedName = tab.name }
 }
 
 @Composable
@@ -393,13 +401,14 @@ internal fun ProgramTab.label(): String = stringResource(
     },
 )
 
-/** Sinopsis plegada a tres líneas, con "más" alineado con el párrafo. */
+/** Sinopsis plegada a tres líneas, con "más" alineado con el párrafo y solo si hay más que leer. */
 @Composable
 internal fun ExpandableText(text: String) = ExpandableText(AnnotatedString(text))
 
 @Composable
 internal fun ExpandableText(text: AnnotatedString) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
+    var expanded by rememberSaveable(text.text) { mutableStateOf(false) }
+    var truncated by remember(text) { mutableStateOf(false) }
     Column {
         Text(
             text = text,
@@ -407,14 +416,20 @@ internal fun ExpandableText(text: AnnotatedString) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = if (expanded) Int.MAX_VALUE else 3,
             overflow = TextOverflow.Ellipsis,
+            onTextLayout = { result -> if (result.hasVisualOverflow) truncated = true },
         )
-        // Sin relleno horizontal: el botón tiene el suyo y el texto quedaba sangrado
-        // respecto al párrafo. El área táctil de 48dp la garantiza Material 3.
-        TextButton(
-            onClick = { expanded = !expanded },
-            contentPadding = PaddingValues(horizontal = 0.dp, vertical = 8.dp),
-        ) {
-            Text(stringResource(if (expanded) R.string.action_less else R.string.action_more))
+        // Texto pulsable y no TextButton: el botón centra su texto en un ancho mínimo
+        // y "más" quedaba sangrado respecto al párrafo. El alto de 48 dp se mantiene.
+        if (expanded || truncated) {
+            Text(
+                text = stringResource(if (expanded) R.string.action_less else R.string.action_more),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .clickable(role = Role.Button) { expanded = !expanded }
+                    .wrapContentHeight(Alignment.CenterVertically),
+            )
         }
     }
 }

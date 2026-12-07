@@ -1,5 +1,6 @@
 package es.libretres.ui.tv
 
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -71,6 +72,8 @@ fun TvSearchScreen(
     val state = screen.state
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
+    val gridState = rememberLazyGridState()
+    RootReselectionEffect(reselectRequest) { gridState.scrollToItem(0) }
 
     Column(Modifier.fillMaxSize()) {
         TvScreenTitle(stringResource(R.string.tab_search))
@@ -115,6 +118,7 @@ fun TvSearchScreen(
                 isLoadingMore = state.isLoadingMore,
                 onLoadMore = viewModel::loadMore,
                 focusFirstItem = false,
+                gridState = gridState,
             )
         }
     }
