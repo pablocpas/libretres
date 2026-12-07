@@ -17,10 +17,11 @@ class LibreTresApplication : Application(), SingletonImageLoader.Factory {
         AppContainer(applicationContext)
     }
 
-    // Comparte el cliente OkHttp (conexión HTTP/2, allowlist) y fija una caché de disco propia.
+    // Comparte el cliente OkHttp (conexión HTTP/2, allowlist), con el User-Agent de las
+    // imágenes de la app oficial, y fija una caché de disco propia.
     override fun newImageLoader(context: PlatformContext): ImageLoader =
         ImageLoader.Builder(context)
-            .components { add(OkHttpNetworkFetcherFactory(callFactory = { container.okHttpClient })) }
+            .components { add(OkHttpNetworkFetcherFactory(callFactory = { container.imageHttpClient })) }
             .diskCache {
                 DiskCache.Builder()
                     .directory(cacheDir.resolve("images").toOkioPath())

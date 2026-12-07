@@ -75,7 +75,6 @@ class SafeHttpsClient(
             .build()
         val request = Request.Builder()
             .url(target)
-            .header("Accept", "application/json")
             .header("User-Agent", USER_AGENT)
             .post(body)
             .build()
@@ -105,7 +104,6 @@ class SafeHttpsClient(
                 ?: throw IOException("Host no permitido")
             val request = Request.Builder()
                 .url(target)
-                .header("Accept", "application/json")
                 .header("User-Agent", USER_AGENT)
                 .apply { if (etag != null && hop == 0) header("If-None-Match", etag) }
                 .build()
@@ -175,8 +173,8 @@ class SafeHttpsClient(
     }
 
     companion object {
-        /** La app oficial se identifica así; la API responde igual sin la cabecera. */
-        const val USER_AGENT = "atresplayer-native-5.32.2"
+        /** El de la app oficial en la API (ver [OfficialClient]). */
+        const val USER_AGENT = OfficialClient.API_USER_AGENT
         private const val MAX_REDIRECTS = 3
         private const val MAX_ERROR_BODY_BYTES = 4L * 1024
 

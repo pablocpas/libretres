@@ -16,8 +16,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 
 data class ProgramUiState(
     val formatId: String,
@@ -74,7 +72,7 @@ class ProgramViewModel(
     private var episodesUrl: String = ""
     /** Ámbito de las demás filas: hijo del ViewModel y cancelado al limpiarlo. */
     private val rowScope = SectionsScope(viewModelScope)
-    private val relatedLoads = Semaphore(MAX_PARALLEL_RELATED)
+    private val rows = FichaRows(repository, mutableUiState, get = ProgramUiState::related, set = { copy(related = it) })
 
     override fun onCleared() {
         // El ámbito de filas es hijo del ViewModel, pero se apaga aquí de forma
@@ -124,13 +122,7 @@ class ProgramViewModel(
         if (mutableUiState.value.episodes.isEmpty()) load(forceRefresh = true) else loadMore()
     }
 
-    fun retrySection(row: HomeRow) {
-        val alreadyLoading = mutableUiState.value.related.any { it.row.id == row.id && it.state is SectionState.Loading }
-        if (alreadyLoading) return
-        val scope = rowScope.current ?: return
-        updateSection(row.id, SectionState.Loading)
-        scope.launch { loadSection(row) }
-    }
+    fun retrySection(row: HomeRow) = rows.retry(rowScope.current, row)
 
     fun dismissError() {
         mutableUiState.update { it.copy(error = null) }
@@ -156,16 +148,7 @@ class ProgramViewModel(
             // de la pantalla: vive (y se prueba) en `formatContentUrl`.
             episodesUrl = AtresplayerUrls.formatContentUrl(mutableUiState.value.formatId, seasonId, detail.rows)
             detail.item.channelId?.takeIf { it != AtresplayerUrls.HOME_CHANNEL_ID }?.let { channelId ->
-                sectionsScope.launch {
-                    try {
-                        repository.loadChannels().value[channelId]
-                            ?.let { channel -> mutableUiState.update { it.copy(channel = channel) } }
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (_: Exception) {
-                        // Sin canal la ficha sigue siendo útil: no se avisa de esto.
-                    }
-                }
+                sectionsScope.loadChannel(repository, channelId) { channel -> mutableUiState.update { it.copy(channel = channel) } }
             }
             // La cabecera se pinta ya; el cuerpo sigue cargando hasta saber qué
             // capítulos hay. Si se daba por cargado aquí, una película pasaba un
@@ -182,11 +165,7 @@ class ProgramViewModel(
 
             // Las demás filas de la ficha (clips, extras, relacionado, reparto) se
             // cargan aparte: la de capítulos ya se pide como contenido propio.
-            val rows = withCast(
-                detail.rows.filter { it.contentUrl != null && it.contentUrl != episodesUrl },
-            )
-            mutableUiState.update { it.copy(related = rows.map { row -> HomeSection(row, SectionState.Loading) }) }
-            rows.forEach { row -> sectionsScope.launch { loadSection(row) } }
+            rows.show(sectionsScope, detail.rows.filter { it.contentUrl != null && it.contentUrl != episodesUrl }.keepingCast(MAX_RELATED_ROWS))
 
             // Las películas (`monoChapter: true`) publican en `episode` el enlace directo a su vídeo.
             val directEpisodeHref = detail.episodeHref?.takeIf { seasonId == null }
@@ -241,40 +220,6 @@ class ProgramViewModel(
         }
     }
 
-    private suspend fun loadSection(row: HomeRow) {
-        var title: String? = null
-        val sectionState = relatedLoads.withPermit {
-            try {
-                val module = repository.loadModule(row.contentUrl.orEmpty(), row.title)
-                title = module.value.title
-                SectionState.Loaded(module.value.items, module.isStale)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                SectionState.Failed(error.toLoadError())
-            }
-        }
-        // Una fila que vuelve vacía no se enseña: pasa con las de noticias, que no
-        // tienen página propia dentro de la app.
-        if (sectionState is SectionState.Loaded && sectionState.items.isEmpty()) {
-            mutableUiState.update { ui -> ui.copy(related = ui.related.filterNot { it.row.id == row.id }) }
-        } else {
-            updateSection(row.id, sectionState, title)
-        }
-    }
-
-    private fun updateSection(rowId: Int, state: SectionState, title: String? = null) {
-        mutableUiState.update { ui ->
-            ui.copy(
-                related = ui.related.map { section ->
-                    if (section.row.id != rowId) section
-                    else section.copy(state = state, title = title?.ifBlank { null } ?: section.title)
-                },
-            )
-        }
-    }
-
-    /** La ficha de temporada repite el mismo formato, así que se conserva lo que ya se sabía. */
     /** Cabecera construida con lo que publica la tarjeta, antes de pedir la ficha. */
     private fun formatDetailOf(item: CatalogItem): FormatDetail = FormatDetail(
         id = item.resourceId.ifBlank { item.id },
@@ -293,6 +238,7 @@ class ProgramViewModel(
         webPath = item.webPath,
     )
 
+    /** La ficha de temporada repite el mismo formato, así que se conserva lo que ya se sabía. */
     private fun formatDetailOf(previous: FormatDetail?, detail: PageDetail): FormatDetail {
         val item = detail.item
         val own = detail.seasons.isNotEmpty() || detail.rows.isNotEmpty()
@@ -325,19 +271,8 @@ class ProgramViewModel(
         )
     }
 
-    /**
-     * El reparto no se pierde por el límite de filas: es lo que enseña Detalles, y
-     * quedaba fuera cuando la ficha publicaba muchas filas.
-     */
-    private fun withCast(rows: List<HomeRow>): List<HomeRow> {
-        val kept = rows.filterNot { it.isCast }.take(MAX_RELATED_ROWS)
-        // Se conserva el orden que publica la ficha.
-        return rows.filter { it in kept || it.isCast }
-    }
-
     private companion object {
         /** Clips, extras, relacionado, reparto… sin contar la fila de capítulos. */
         const val MAX_RELATED_ROWS = 6
-        const val MAX_PARALLEL_RELATED = 3
     }
 }

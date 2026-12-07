@@ -107,6 +107,15 @@ const atpProxy: Record<string, ProxyOptions> = {
       });
     },
   },
+  '/atp-proxy/properties': {
+    target: 'https://properties.atresplayer.com',
+    changeOrigin: true,
+    rewrite: (path: string) => path.replace(/^\/atp-proxy\/properties/, ''),
+    headers: { Origin: 'https://www.atresplayer.com', Referer: 'https://www.atresplayer.com/' },
+    configure: (proxy) => {
+      proxy.on('proxyReq', (proxyReq) => proxyReq.removeHeader('cookie'));
+    },
+  },
   '/atp-proxy/account': {
     target: 'https://account.atresplayer.com',
     changeOrigin: true,

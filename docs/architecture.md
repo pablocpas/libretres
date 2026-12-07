@@ -139,6 +139,13 @@ CatalogItem ─> PlaybackRepository.resolve()
   actividad efímera. La actividad solo carga un item si su `mediaId` difiere del
   que ya tiene la sesión: rotar, entrar en PiP o volver desde la notificación
   reanuda en vez de reiniciar. PiP y pantalla inmersiva solo para vídeo.
+- **Las peticiones salen como las de la app oficial** (`OfficialClient`). Cada tipo
+  lleva su User-Agent: la API el de `UserAgentInterceptor`, el vídeo el del
+  reproductor oficial (ExoMedia, `DefaultHttpDataSource` de Media3, por eso no se
+  usa el OkHttp de la app) y las imágenes el del sistema, sin cookies, como Glide.
+  La URL del reproductor lleva los mismos `NODRM`, `usp` y `device`, calculados
+  con las mismas propiedades remotas (`OfficialPlayerQuery`). La API no recibe
+  `Accept`, como con Retrofit.
 
 ## Móvil y TV
 
@@ -150,6 +157,13 @@ Datos, estado y política son comunes. Las superficies no lo son:
   filas con foco restaurado, tarjetas que escalan al enfocar y márgenes de
   overscan de 48/27 dp. Todo está pensado para el mando: no hay botones de
   "Atrás" en pantalla y la búsqueda usa el teclado del sistema.
+
+Dentro de cada superficie, las dos fichas (programa y vídeo) comparten piezas en
+vez de repetirlas: en TV, `TvDetails.kt` da el fondo con su degradado, la página
+con scroll, la cabecera, las filas secundarias y el panel de detalles, y las dos
+pantallas solo ponen sus botones y su fila principal. Las filas secundarias
+(clips, relacionado, reparto) las cargan los dos ViewModels con `FichaRows`, y los
+detalles son los mismos `FichaFacts` en móvil y en TV.
 
 La actividad que elige el launcher decide la superficie: `MainActivity` reenvía
 el intent a `TvActivity` si detecta una TV, incluso si el launcher de la TV abrió

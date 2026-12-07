@@ -62,8 +62,13 @@ Reproductor: Bitmovin (con ExoPlayer debajo), Broadpeak para SSAI, Conviva/Comsc
 
 ### Cabeceras
 
-- **`User-Agent: atresplayer-native-<versión>`** — p. ej. `atresplayer-native-5.32.2`.
-  Lo pone `UserAgentInterceptor` en todas las peticiones. Los endpoints públicos
+- **`User-Agent: atresplayer-native-android-<versión>`** — p. ej.
+  `atresplayer-native-android-5.32.2`. Lo pone `UserAgentInterceptor` en todas las
+  peticiones: el recurso `user_agent_constant` («atresplayer-native-android-») más
+  el `versionName`. «atresplayer-native-» es solo el respaldo si falta el recurso.
+  El vídeo lo pide ExoMedia con `PlayerTransversalA3Media/<versión> (Linux;Android
+  <versión de Android>) AndroidXMedia3/1.8.0`, y las imágenes Glide con el
+  `http.agent` del sistema. Los endpoints públicos
   responden también con otros UA, pero conviene imitarlo.
 - No hay `Authorization`. **La sesión va por cookie**:
   - `A3PSID` — cookie de sesión actual (`MyPersistentCookieJar.APPLICATION_COOKIE_SESSION_KEY`)

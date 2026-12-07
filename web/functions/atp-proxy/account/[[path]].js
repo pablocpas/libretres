@@ -18,6 +18,30 @@ const SESSION_COOKIES = new Set(['A3PSID', 'ATPSESSION']);
 const ALLOWED_GET = new Set(['user/v1/me', 'auth/v1/logout']);
 const ALLOWED_POST = new Set(['auth/v1/login']);
 
+/**
+ * Las cabeceras con las que el navegador de quien usa la web se identifica, tal cual:
+ * atresplayer ve el mismo navegador que si la petición saliera de su propia web, y
+ * nada que nombre a LibreTres. Lo que el navegador no mande, no se inventa.
+ */
+const BROWSER_HEADERS = ['User-Agent', 'Accept-Language', 'Sec-CH-UA', 'Sec-CH-UA-Mobile', 'Sec-CH-UA-Platform'];
+
+function browserHeaders(request) {
+  // `fetch()` sin `Accept`, como lo hace la web oficial: el navegador pone `*/*`.
+  const out = { Accept: '*/*' };
+  for (const name of BROWSER_HEADERS) {
+    const value = request.headers.get(name);
+    if (value) out[name] = value;
+  }
+  // Un navegador que manda metadatos de petición los mandaría también desde
+  // www.atresplayer.com a su API: otro subdominio del mismo sitio, en modo CORS.
+  if (request.headers.get('Sec-Fetch-Mode')) {
+    out['Sec-Fetch-Site'] = 'same-site';
+    out['Sec-Fetch-Mode'] = 'cors';
+    out['Sec-Fetch-Dest'] = 'empty';
+  }
+  return out;
+}
+
 export function filterSessionCookies(cookieHeader) {
   if (!cookieHeader) return '';
   const kept = [];
@@ -75,8 +99,7 @@ export async function onRequestGet({ request, params }) {
   const headers = {
     Origin: 'https://www.atresplayer.com',
     Referer: 'https://www.atresplayer.com/',
-    Accept: 'application/json',
-    'User-Agent': 'Mozilla/5.0 (compatible; LibreTres)',
+    ...browserHeaders(request),
   };
   if (sessionCookie) headers.Cookie = sessionCookie;
 
@@ -128,9 +151,8 @@ export async function onRequestPost({ request, params }) {
       headers: {
         Origin: 'https://www.atresplayer.com',
         Referer: 'https://www.atresplayer.com/',
-        Accept: 'application/json',
         'Content-Type': 'application/x-www-form-urlencoded',
-        'User-Agent': 'Mozilla/5.0 (compatible; LibreTres)',
+        ...browserHeaders(request),
       },
       body,
     });

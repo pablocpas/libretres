@@ -58,4 +58,35 @@ describe('proxy de la API de atresplayer', () => {
     expect(authedRes.headers.get('Cache-Control')).toBe('private, no-store');
     expect(fetchMock.mock.calls[2][1].headers.Cookie).toBe('A3PSID=tok99');
   });
+
+  it('se identifica con el navegador de quien usa la web, no como LibreTres', async () => {
+    const fetchMock = vi.fn(async () => new Response('{}', { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await onRequestGet({
+      request: new Request('https://app.example/atp-proxy/api/player/v1/episode/abc', {
+        headers: {
+          'Sec-Fetch-Site': 'same-origin',
+          'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36',
+          'Accept-Language': 'es-ES,es;q=0.9',
+          'Sec-CH-UA-Platform': '"Linux"',
+        },
+      }),
+      params: { path: ['player', 'v1', 'episode', 'abc'] },
+    });
+    const sent = fetchMock.mock.calls[0][1].headers;
+    expect(sent['User-Agent']).toBe('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36');
+    expect(sent['Accept-Language']).toBe('es-ES,es;q=0.9');
+    expect(sent['Sec-CH-UA-Platform']).toBe('"Linux"');
+    expect(JSON.stringify(sent)).not.toMatch(/libretres/i);
+
+    // Sin cabecera del navegador no se inventa ninguna.
+    await onRequestGet({
+      request: new Request('https://app.example/atp-proxy/api/player/v1/episode/abc', {
+        headers: { 'Sec-Fetch-Site': 'same-origin' },
+      }),
+      params: { path: ['player', 'v1', 'episode', 'abc'] },
+    });
+    expect(fetchMock.mock.calls[1][1].headers['User-Agent']).toBeUndefined();
+  });
 });

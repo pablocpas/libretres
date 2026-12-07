@@ -17,9 +17,29 @@ los detalles del APK y las comprobaciones en vivo, está en
 | `nogeovod-fy` / `voddash-fy`.atresmedia.com | manifiestos VOD (HLS / DASH) |
 | `atres-live.atresmedia.com` | manifiestos de directo |
 
-`User-Agent: atresplayer-native-5.32.2` en todas las peticiones, igual que la app
-oficial. No hay `Authorization`: el catálogo gratuito no necesita sesión, y la
-app no implementa cuentas.
+Cabeceras `User-Agent` iguales a las de la app oficial 5.32.2 en cada tipo de
+petición (`OfficialClient`):
+
+| Peticiones | User-Agent |
+| --- | --- |
+| API y cuentas | `atresplayer-native-android-5.32.2` |
+| Manifiestos y segmentos de vídeo | `PlayerTransversalA3Media/5.32.2 (Linux;Android <versión>) AndroidXMedia3/1.8.0` |
+| Imágenes | el `http.agent` del sistema (`Dalvik/2.1.0 (Linux; U; Android …)`) |
+
+No hay `Authorization`: el catálogo gratuito no necesita sesión, y la sesión de
+una cuenta va por la cookie `A3PSID`.
+
+La API no recibe `Accept` (Retrofit no lo pone) y las imágenes van sin cookies.
+
+La URL del reproductor lleva los parámetros de la oficial, calculados con sus
+propiedades remotas (`OfficialPlayerQuery`):
+
+| Cliente | Parámetros | Propiedades |
+| --- | --- | --- |
+| App | `?NODRM=true&usp=true&device=mobile` (`smarttv` en TV) | `drm.android`, `drm.excludedDRMAndroidDevices.model`, `uspDisable`, `dynamicPatternDevices.<aparato>` |
+| Web | `?usp=true&device=desktop&NODRM=true` (`mobile` en móvil y tableta) | `drm` (`web.<navegador o sistema>`), `dynamicPatternDevices` |
+
+La respuesta trae las mismas fuentes sin DRM que la URL sin parámetros.
 
 ## Endpoints que usa la app
 
@@ -332,7 +352,7 @@ Para volver a capturarlas cuando la API cambie, con
 [`atresplayer_client.py`](atresplayer_client.py) o cualquier cliente HTTP:
 
 ```bash
-curl -H 'User-Agent: atresplayer-native-5.32.2' \
+curl -H 'User-Agent: atresplayer-native-android-5.32.2' \
   'https://api.atresplayer.com/client/v1/page/channel/5a6b32667ed1a834493ec03b' \
   -o app/src/test/resources/api/feed_home.json
 ```

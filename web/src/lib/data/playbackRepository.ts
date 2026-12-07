@@ -8,6 +8,7 @@ import {
 } from '../domain/playback';
 import { AtresplayerUrls } from '../domain/urls';
 import { HttpStatusError, isAbort } from './http';
+import { officialPlayerHref } from './officialPlayerQuery';
 import { parsePlayer } from './parser';
 import { repository } from './repository';
 
@@ -59,7 +60,7 @@ export async function resolvePlayback(
 
   let payload;
   try {
-    const raw = await repository.loadPlayback(href, signal);
+    const raw = await repository.loadPlayback(await officialPlayerHref(href, signal), signal);
     payload = parsePlayer(raw);
   } catch (error) {
     if (isAbort(error)) throw error;

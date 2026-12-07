@@ -26,6 +26,9 @@ object AtresplayerUrls {
     /** Logos, colores y nombres de los canales; servicio de propiedades remoto. */
     const val CHANNEL_PROPERTIES = "https://properties.atresplayer.com/properties/v1/find/properties?key=channels"
 
+    /** Una propiedad remota, por su clave (`drm.android`, `uspDisable`…). */
+    fun property(key: String): String = "https://properties.atresplayer.com/properties/v1/find/properties?key=$key"
+
     /** Búsqueda dentro de las filas: `row/search?entityType=…`. */
     fun searchRow(entityType: String): String = "${API}client/v1/row/search?entityType=$entityType"
 

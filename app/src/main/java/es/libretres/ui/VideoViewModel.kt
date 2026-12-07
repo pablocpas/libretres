@@ -14,8 +14,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 
 data class VideoUiState(
     /** Lo que ya sabíamos del item antes de abrir la ficha; permite pintar y reproducir sin esperar. */
@@ -61,7 +59,7 @@ class VideoViewModel(
     /** Ámbito de las filas relacionadas: hijo del ViewModel y cancelado al limpiarlo. */
     private val rowScope = SectionsScope(viewModelScope)
     private var chaptersUrl: String = ""
-    private val relatedLoads = Semaphore(MAX_PARALLEL_RELATED)
+    private val rows = FichaRows(repository, mutableUiState, get = VideoUiState::related, set = { copy(related = it) })
 
     override fun onCleared() {
         // El ámbito de filas es hijo del ViewModel, pero se apaga aquí de forma
@@ -81,13 +79,7 @@ class VideoViewModel(
         mutableUiState.update { it.copy(error = null) }
     }
 
-    fun retrySection(row: es.libretres.domain.HomeRow) {
-        val alreadyLoading = mutableUiState.value.related.any { it.row.id == row.id && it.state is SectionState.Loading }
-        if (alreadyLoading) return
-        val scope = rowScope.current ?: return
-        updateSection(row.id, SectionState.Loading)
-        scope.launch { loadSection(row) }
-    }
+    fun retrySection(row: es.libretres.domain.HomeRow) = rows.retry(rowScope.current, row)
 
     private fun load() {
         job?.cancel()
@@ -140,25 +132,12 @@ class VideoViewModel(
                 // Las filas de la propia ficha: capítulos de su serie, clips, extras,
                 // relacionado y reparto. Las que vuelven vacías se descartan solas.
                 item.channelId?.let { channelId ->
-                    scope.launch {
-                        try {
-                            repository.loadChannels().value[channelId]
-                                ?.let { channel -> mutableUiState.update { it.copy(channel = channel) } }
-                        } catch (cancelled: CancellationException) {
-                            throw cancelled
-                        } catch (_: Exception) {
-                            // Sin canal la ficha sigue siendo útil: no se avisa de esto.
-                        }
-                    }
+                    scope.loadChannel(repository, channelId) { channel -> mutableUiState.update { it.copy(channel = channel) } }
                 }
                 // Los capítulos van aparte de las filas: tienen paginación propia.
                 val chaptersRow = page.rows.firstOrNull { it.type.uppercase() == "EPISODE" && it.contentUrl != null }
                 chaptersUrl = chaptersRow?.contentUrl.orEmpty()
-                val rows = withCast(
-                    page.rows.filter { it.isRenderable && it.contentUrl != chaptersUrl },
-                )
-                mutableUiState.update { it.copy(related = rows.map { row -> HomeSection(row, SectionState.Loading) }) }
-                rows.forEach { row -> scope.launch { loadSection(row) } }
+                rows.show(scope, page.rows.filter { it.isRenderable && it.contentUrl != chaptersUrl }.keepingCast(MAX_RELATED_ROWS))
                 if (chaptersUrl.isNotBlank()) loadChapters(page = 0)
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -210,49 +189,7 @@ class VideoViewModel(
         }
     }
 
-    private suspend fun loadSection(row: es.libretres.domain.HomeRow) {
-        var title: String? = null
-        val state = relatedLoads.withPermit {
-            try {
-                val module = repository.loadModule(row.contentUrl.orEmpty(), row.title)
-                title = module.value.title
-                SectionState.Loaded(module.value.items, module.isStale)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                SectionState.Failed(error.toLoadError())
-            }
-        }
-        if (state is SectionState.Loaded && state.items.isEmpty()) {
-            mutableUiState.update { ui -> ui.copy(related = ui.related.filterNot { it.row.id == row.id }) }
-        } else {
-            updateSection(row.id, state, title)
-        }
-    }
-
-    private fun updateSection(rowId: Int, state: SectionState, title: String? = null) {
-        mutableUiState.update { ui ->
-            ui.copy(
-                related = ui.related.map { section ->
-                    if (section.row.id != rowId) section
-                    else section.copy(state = state, title = title?.ifBlank { null } ?: section.title)
-                },
-            )
-        }
-    }
-
-    /**
-     * El reparto no se pierde por el límite de filas: es lo que enseña Detalles, y
-     * quedaba fuera cuando la ficha publicaba muchas filas.
-     */
-    private fun withCast(rows: List<es.libretres.domain.HomeRow>): List<es.libretres.domain.HomeRow> {
-        val kept = rows.filterNot { it.isCast }.take(MAX_RELATED_ROWS)
-        // Se conserva el orden que publica la ficha.
-        return rows.filter { it in kept || it.isCast }
-    }
-
     private companion object {
         const val MAX_RELATED_ROWS = 4
-        const val MAX_PARALLEL_RELATED = 3
     }
 }

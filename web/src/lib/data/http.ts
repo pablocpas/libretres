@@ -36,10 +36,12 @@ const TIMEOUT_MS = 15_000;
  * `api.atresplayer.com` rechaza orígenes distintos de `www.atresplayer.com` (HTTP 403),
  * así que sus peticiones van por la propia web (`/atp-proxy/api/...`): en Cloudflare
  * Pages las reenvía `functions/atp-proxy/api/[[path]].js`; en desarrollo, Vite.
- * `properties.atresplayer.com` sí lleva CORS abierto y va directo.
+ * `properties.atresplayer.com` lleva CORS abierto, pero también va por la propia web
+ * (`functions/atp-proxy/properties/`): desde el navegador mandaba el `Origin` de esta web.
  */
 const PROXIED_HOSTS: Record<string, string> = {
   'api.atresplayer.com': 'atp-proxy/api',
+  'properties.atresplayer.com': 'atp-proxy/properties',
 };
 
 export function proxyHrefFor(url: string): string | null {

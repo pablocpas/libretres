@@ -9,6 +9,9 @@ import es.libretres.data.DefaultCatalogRepository
 import es.libretres.data.DefaultPlaybackRepository
 import es.libretres.data.DeepLinkResolver
 import es.libretres.data.Favorites
+import es.libretres.data.DeviceProfile
+import es.libretres.data.OfficialClient
+import es.libretres.data.OfficialPlayerQuery
 import es.libretres.data.RawDocumentCache
 import es.libretres.data.SafeHttpsClient
 import es.libretres.data.SessionCookieJar
@@ -19,6 +22,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import okhttp3.CookieJar
 import okhttp3.OkHttpClient
 
 class AppContainer(context: Context) {
@@ -29,6 +33,21 @@ class AppContainer(context: Context) {
 
     /** Único cliente de red de la app: lo comparten catálogo, reproducción e imágenes. */
     val okHttpClient: OkHttpClient = SafeHttpsClient.buildOkHttpClient(hostPolicy, sessionCookieJar)
+
+    /**
+     * Imágenes: como las pide la oficial (Glide), con su User-Agent y sin cookies: la
+     * de sesión no viaja a `imagenes.atresplayer.com`.
+     */
+    val imageHttpClient: OkHttpClient = okHttpClient.newBuilder()
+        .cookieJar(CookieJar.NO_COOKIES)
+        .addInterceptor { chain ->
+            val agent = OfficialClient.imageUserAgent
+            chain.proceed(
+                if (agent == null) chain.request()
+                else chain.request().newBuilder().header("User-Agent", agent).build(),
+            )
+        }
+        .build()
     private val httpClient = SafeHttpsClient(okHttpClient, hostPolicy)
     private val parser = AtresplayerJsonParser()
 
@@ -38,7 +57,11 @@ class AppContainer(context: Context) {
         parser = parser,
         cache = documentCache,
     )
-    val playbackRepository = DefaultPlaybackRepository(catalogRepository, parser)
+    val playbackRepository = DefaultPlaybackRepository(
+        catalogRepository,
+        parser,
+        OfficialPlayerQuery(catalogRepository, DeviceProfile.of(context)),
+    )
     val settings = AppSettings(context)
     /** Versiones nuevas desde GitHub Releases, con un cliente propio limitado a GitHub. */
     val updates = AppUpdates(context, okHttpClient, settings)

@@ -83,6 +83,9 @@ interface CatalogRepository {
      */
     suspend fun loadPlayback(playerHref: String): String = fetchRaw(playerHref)
 
+    /** Una propiedad remota en bruto (texto o JSON, según la clave). */
+    suspend fun loadProperty(key: String): String = fetchRaw(AtresplayerUrls.property(key))
+
     suspend fun fetchRaw(url: String): String
 }
 
@@ -228,6 +231,10 @@ class DefaultCatalogRepository(
 
     override suspend fun fetchRaw(url: String): String = runInterruptible(Dispatchers.IO) { httpClient.get(url) }
 
+    /** Las propiedades se sirven con diez minutos de validez; la copia sirve de respaldo sin red. */
+    override suspend fun loadProperty(key: String): String =
+        loadDocument(AtresplayerUrls.property(key), false, PROPERTY_FRESH_MS, CONFIG_STALE_MS, { it }).value
+
     /** Descarga en IO y parseo en Default: ningún endpoint devuelve el trabajo de JSON a Main. */
     private suspend fun <T> fetchParsed(url: String, parse: (String) -> T): T =
         withContext(Dispatchers.Default) { parse(fetchRaw(url)) }
@@ -308,6 +315,7 @@ class DefaultCatalogRepository(
         const val PAGE_FRESH_MS = 15 * 60 * 1_000L
         const val PAGE_STALE_MS = 7 * 24 * 60 * 60 * 1_000L
         const val CONFIG_FRESH_MS = 60 * 60 * 1_000L
+        const val PROPERTY_FRESH_MS = 10 * 60 * 1_000L
         const val CONFIG_STALE_MS = 7 * 24 * 60 * 60 * 1_000L
         const val LIVE_FRESH_MS = 60 * 1_000L
         const val LIVE_STALE_MS = 60 * 60 * 1_000L

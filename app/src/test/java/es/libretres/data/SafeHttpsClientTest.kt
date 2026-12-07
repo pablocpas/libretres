@@ -43,7 +43,8 @@ class SafeHttpsClientTest {
         assertEquals("""{"ok":true}""", response.body)
         assertEquals("W/\"v1\"", response.etag)
         assertEquals(SafeHttpsClient.USER_AGENT, requests.single().header("User-Agent"))
-        assertEquals("application/json", requests.single().header("Accept"))
+        // Como Retrofit en la app oficial: sin `Accept`.
+        assertNull(requests.single().header("Accept"))
         assertNull("sin etag no se revalida", requests.single().header("If-None-Match"))
     }
 

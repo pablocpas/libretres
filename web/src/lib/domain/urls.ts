@@ -21,6 +21,8 @@ export const AtresplayerUrls = {
   U7D: `${API}client/v1/info/u7d`,
   URL_RESOLVER: `${API}client/v1/url`,
   CHANNEL_PROPERTIES: 'https://properties.atresplayer.com/properties/v1/find/properties?key=channels',
+  /** Una propiedad remota por su clave (`drm`, `dynamicPatternDevices`…). */
+  property: (key: string) => `https://properties.atresplayer.com/properties/v1/find/properties?key=${encodeURIComponent(key)}`,
   WEB_BASE: 'https://www.atresplayer.com',
 
   searchRow: (entityType: string) => `${API}client/v1/row/search?entityType=${encodeURIComponent(entityType)}`,

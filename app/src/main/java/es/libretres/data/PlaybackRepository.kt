@@ -23,6 +23,8 @@ interface PlaybackRepository {
 class DefaultPlaybackRepository(
     private val catalog: CatalogRepository,
     private val parser: AtresplayerJsonParser,
+    /** Los parámetros con los que la app oficial pide el reproductor. */
+    private val officialQuery: OfficialPlayerQuery? = null,
 ) : PlaybackRepository {
     override suspend fun resolve(item: CatalogItem, startOver: Boolean): PlaybackDecision {
         if (item.live?.geoblocked == true) return PlaybackDecision.Blocked(BlockReason.GEO_RESTRICTED)
@@ -32,7 +34,7 @@ class DefaultPlaybackRepository(
         val href = playerHref(item) ?: return PlaybackDecision.Blocked(BlockReason.NO_SOURCE)
 
         val payload = try {
-            val raw = catalog.loadPlayback(href)
+            val raw = catalog.loadPlayback(officialQuery?.appendTo(href) ?: href)
             withContext(Dispatchers.Default) { parser.parsePlayer(raw) }
         } catch (cancelled: CancellationException) {
             throw cancelled

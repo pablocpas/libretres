@@ -82,4 +82,32 @@ describe('proxy de cuenta de atresplayer', () => {
     expect(fetchMock.mock.calls[1][1].headers.Cookie).toBe('A3PSID=sesion-ok');
     expect(logoutRes.headers.get('Set-Cookie')).toContain('Max-Age=0');
   });
+
+  it('el inicio de sesión sale con el navegador de quien usa la web', async () => {
+    const fetchMock = vi.fn(async () => new Response('{}', { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await onRequestPost({
+      request: new Request('https://app.example/atp-proxy/account/auth/v1/login', {
+        method: 'POST',
+        headers: {
+          'Sec-Fetch-Site': 'same-origin',
+          'Content-Type': 'application/x-www-form-urlencoded',
+          'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36',
+        },
+        body: 'username=u%40example.com&password=secret',
+      }),
+      params: { path: ['auth', 'v1', 'login'] },
+    });
+    await onRequestGet({
+      request: new Request('https://app.example/atp-proxy/account/user/v1/me', {
+        headers: { 'Sec-Fetch-Site': 'same-origin', 'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36' },
+      }),
+      params: { path: ['user', 'v1', 'me'] },
+    });
+    for (const [, init] of fetchMock.mock.calls) {
+      expect(init.headers['User-Agent']).toBe('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36');
+      expect(JSON.stringify(init.headers)).not.toMatch(/libretres/i);
+    }
+  });
 });

@@ -52,6 +52,7 @@ const MODULE_STALE_MS = 24 * 60 * 60_000;
 const PAGE_FRESH_MS = 15 * 60_000;
 const PAGE_STALE_MS = 7 * 24 * 60 * 60_000;
 const CONFIG_FRESH_MS = 60 * 60_000;
+const PROPERTY_FRESH_MS = 10 * 60 * 1000;
 const CONFIG_STALE_MS = 7 * 24 * 60 * 60_000;
 const LIVE_FRESH_MS = 60_000;
 const LIVE_STALE_MS = 60 * 60_000;
@@ -206,6 +207,12 @@ export const repository = {
   },
 
   /** Respuesta del reproductor: nunca se cachea porque las firmas caducan en minutos. */
+  /** Una propiedad remota en bruto; se sirven con diez minutos de validez. */
+  async loadProperty(key: string, signal?: AbortSignal): Promise<string> {
+    const loaded = await loadDocument(AtresplayerUrls.property(key), PROPERTY_FRESH_MS, CONFIG_STALE_MS, (raw) => raw, { signal });
+    return loaded.value;
+  },
+
   loadPlayback(playerHref: string, signal?: AbortSignal): Promise<string> {
     return getText(playerHref, { signal, noStore: true });
   },

@@ -38,6 +38,8 @@ El directorio `functions/` contiene:
 - `functions/atp-proxy/account/[[path]].js`: inicio/cierre de sesión opcional con cuenta de atresplayer (`A3PSID` / `ATPSESSION` en cookie `HttpOnly` del navegador, sin almacenar contraseñas).
 - `functions/_middleware.js`: protección opcional por usuario y contraseña para copias privadas. Solo se activa si configuras las variables de entorno `AUTH_USER` y `AUTH_PASS` (y opcionalmente `AUTH_SECRET`) en Cloudflare Pages.
 
+Los dos reenvíos piden a atresplayer con las cabeceras del navegador de quien usa la web (`User-Agent`, `Accept-Language` y las `Sec-CH-UA`), tal cual: no añaden nada que identifique a LibreTres.
+
 ```bash
 npm run deploy
 ```
