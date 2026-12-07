@@ -44,6 +44,8 @@ import es.libretres.ui.rememberLiveScreen
 import es.libretres.ui.text
 import es.libretres.ui.timeLabel
 import es.libretres.ui.timeRangeLabel
+import androidx.compose.foundation.lazy.rememberLazyListState
+import es.libretres.ui.RootReselectionEffect
 
 /** Directos: qué se emite ahora en cada canal, con su progreso y acceso a la parrilla. */
 @Composable
@@ -52,6 +54,7 @@ fun LiveScreen(
     onPlay: (CatalogItem) -> Unit,
     onOpenProgramming: (channelId: String, title: String) -> Unit,
     onError: (String) -> Unit,
+    reselectRequest: Int = 0,
 ) {
     val screen = rememberLiveScreen(repository, onError)
     LiveContent(
@@ -59,6 +62,7 @@ fun LiveScreen(
         onPlay = onPlay,
         onOpenProgramming = onOpenProgramming,
         onRetry = screen.viewModel::refresh,
+        reselectRequest = reselectRequest,
     )
 }
 
@@ -69,9 +73,12 @@ internal fun LiveContent(
     onPlay: (CatalogItem) -> Unit,
     onOpenProgramming: (channelId: String, title: String) -> Unit,
     onRetry: () -> Unit,
+    reselectRequest: Int = 0,
 ) {
     val context = LocalContext.current
     val now = LocalNowMillis.current
+    val listState = rememberLazyListState()
+    RootReselectionEffect(reselectRequest) { listState.animateScrollToItem(0) }
     Column(Modifier.fillMaxSize()) {
         ScreenTopBar(title = stringResource(R.string.tab_live))
         if (state.isStale) StaleBanner()
@@ -86,7 +93,7 @@ internal fun LiveContent(
                     message = state.error?.text(context) ?: stringResource(R.string.state_empty_module),
                     onRetry = onRetry,
                 )
-                else -> LazyColumn(contentPadding = PaddingValues(bottom = 24.dp), modifier = Modifier.fillMaxSize()) {
+                else -> LazyColumn(state = listState, contentPadding = PaddingValues(bottom = 24.dp), modifier = Modifier.fillMaxSize()) {
                     items(state.items, key = { it.id }) { item ->
                         LiveChannelRow(
                             item = item,

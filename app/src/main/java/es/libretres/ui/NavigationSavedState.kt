@@ -19,10 +19,12 @@ import kotlinx.serialization.json.putJsonObject
 
 private const val SAVED_TAB = "navigation.tab"
 private const val SAVED_GLOBAL = "navigation.global"
+private const val SAVED_GENERATION = "navigation.generation"
 private const val SETTINGS_DESTINATION = "settings"
 private val navigationJson = Json { ignoreUnknownKeys = true }
 
 private fun savedStack(tab: Tab) = "navigation.stack.${tab.name.lowercase()}"
+private fun savedRootRequest(tab: Tab) = "navigation.rootRequest.${tab.name.lowercase()}"
 
 /**
  * Guarda solo la ruta necesaria para reconstruir cada pantalla. El contenido
@@ -142,13 +144,18 @@ internal fun SavedStateHandle.restoreNavigationState(): NavigationState {
         get<ArrayList<String>>(savedStack(currentTab)).orEmpty().mapNotNull(::decodeRoute)
     }
     val global = GlobalDestination.Settings.takeIf { get<String>(SAVED_GLOBAL) == SETTINGS_DESTINATION }
-    return NavigationState(tab = tab, stacks = stacks, global = global)
+    return NavigationState(
+        tab = tab, stacks = stacks, global = global, generation = get<Int>(SAVED_GENERATION) ?: 0,
+        rootRequests = Tab.entries.associateWith { get<Int>(savedRootRequest(it)) ?: 0 },
+    )
 }
 
 internal fun SavedStateHandle.saveNavigationState(state: NavigationState) {
     this[SAVED_TAB] = state.tab.name
+    this[SAVED_GENERATION] = state.generation
     Tab.entries.forEach { tab ->
         this[savedStack(tab)] = ArrayList(state.stacks.getValue(tab).map(Destination::encodeRoute))
+        this[savedRootRequest(tab)] = state.rootRequests.getValue(tab)
     }
     if (state.global == GlobalDestination.Settings) {
         this[SAVED_GLOBAL] = SETTINGS_DESTINATION

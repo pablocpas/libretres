@@ -4,6 +4,10 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
@@ -211,6 +215,23 @@ fun rememberSearchScreen(repository: CatalogRepository, onError: (String) -> Uni
 }
 
 class ExploreScreenState(val viewModel: ExploreViewModel, val state: ExploreUiState)
+
+/**
+ * Acción de una raíz al volver a pulsar su sección (subir al principio, enfocar
+ * la búsqueda). Cada petición se consume una sola vez, aunque la raíz salga de
+ * la composición y vuelva, así que cambiar de sección conserva su scroll.
+ */
+@Composable
+fun RootReselectionEffect(request: Int, onReselect: suspend () -> Unit) {
+    var handled by rememberSaveable { mutableIntStateOf(request) }
+    val action by rememberUpdatedState(onReselect)
+    LaunchedEffect(request) {
+        if (request > handled) {
+            handled = request
+            action()
+        }
+    }
+}
 
 @Composable
 fun rememberExploreScreen(repository: CatalogRepository): ExploreScreenState {

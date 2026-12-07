@@ -50,6 +50,8 @@ import es.libretres.ui.PortadaUiState
 import es.libretres.ui.SectionState
 import es.libretres.ui.rememberPortadaScreen
 import es.libretres.ui.text
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import es.libretres.ui.RootReselectionEffect
 
 /**
  * Portada de una página con filas: la principal, la de un canal, una categoría o
@@ -73,6 +75,7 @@ fun PortadaScreen(
     onOpenLive: (channelId: String, title: String) -> Unit,
     onOpenSettings: (() -> Unit)? = null,
     onError: (String) -> Unit,
+    reselectRequest: Int = 0,
 ) {
     val screen = rememberPortadaScreen(
         repository = repository,
@@ -94,6 +97,7 @@ fun PortadaScreen(
         onRetrySection = screen.viewModel::retrySection,
         onRetry = screen.viewModel::refresh,
         onLoadMore = screen.viewModel::loadMore,
+        reselectRequest = reselectRequest,
     )
 }
 
@@ -112,6 +116,7 @@ internal fun PortadaContent(
     onRetrySection: (es.libretres.domain.HomeRow) -> Unit,
     onRetry: () -> Unit,
     onLoadMore: () -> Unit = {},
+    reselectRequest: Int = 0,
 ) {
     val context = LocalContext.current
     // La portada raíz publica como título el nombre del servicio ("atresplayer");
@@ -119,6 +124,10 @@ internal fun PortadaContent(
     // título de la API, que es el que describe lo que se está viendo.
     val screenTitle = if (immersive) stringResource(R.string.app_name) else state.title.ifBlank { title }
     val listState = rememberLazyListState()
+    val gridState = rememberLazyGridState()
+    RootReselectionEffect(reselectRequest) {
+        if (state.gridRow != null) gridState.animateScrollToItem(0) else listState.animateScrollToItem(0)
+    }
     val showBrand by remember {
         derivedStateOf { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset < 200 }
     }
@@ -152,6 +161,7 @@ internal fun PortadaContent(
                     isLoadingMore = state.isLoadingMore,
                     hasMore = state.gridHasMore,
                     onLoadMore = onLoadMore,
+                    gridState = gridState,
                 )
                 else -> {
                     val hero = state.sections.firstOrNull { it.row.layout == RowLayout.HERO }

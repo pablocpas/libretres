@@ -39,6 +39,11 @@ import es.libretres.ui.ResultsState
 import es.libretres.ui.SearchUiState
 import es.libretres.ui.rememberSearchScreen
 import es.libretres.ui.text
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import es.libretres.ui.RootReselectionEffect
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.runtime.withFrameNanos
 
 /** Buscador: campo de texto, pestañas por tipo y resultados en rejilla. */
 @Composable
@@ -47,6 +52,7 @@ fun SearchScreen(
     history: WatchHistory,
     onOpenItem: (CatalogItem) -> Unit,
     onError: (String) -> Unit,
+    reselectRequest: Int = 0,
 ) {
     val screen = rememberSearchScreen(repository, onError)
     SearchContent(
@@ -58,6 +64,7 @@ fun SearchScreen(
         onRetry = screen.viewModel::retry,
         onLoadMore = screen.viewModel::loadMore,
         onOpenItem = onOpenItem,
+        reselectRequest = reselectRequest,
     )
 }
 
@@ -71,9 +78,19 @@ internal fun SearchContent(
     onRetry: () -> Unit,
     onLoadMore: () -> Unit,
     onOpenItem: (CatalogItem) -> Unit,
+    reselectRequest: Int = 0,
 ) {
     val context = LocalContext.current
     val keyboard = LocalSoftwareKeyboardController.current
+    // Repetir Buscar enfoca el campo y abre el teclado, conservando la consulta.
+    val field = remember { FocusRequester() }
+    val gridState = rememberLazyGridState()
+    RootReselectionEffect(reselectRequest) {
+        gridState.scrollToItem(0)
+        field.requestFocus()
+        withFrameNanos { }
+        keyboard?.show()
+    }
     val entries by history.entries.collectAsStateWithLifecycle()
     val progressById = remember(entries) { entries.associateBy { it.item.key } }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -94,7 +111,8 @@ internal fun SearchContent(
             keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = ScreenPadding, vertical = 12.dp),
+                .padding(horizontal = ScreenPadding, vertical = 12.dp)
+                .focusRequester(field),
         )
         if (state.entities.isNotEmpty()) {
             LazyRow(
@@ -134,6 +152,7 @@ internal fun SearchContent(
                 isLoadingMore = state.isLoadingMore,
                 hasMore = state.hasMore,
                 onLoadMore = onLoadMore,
+                gridState = gridState,
             )
         }
     }

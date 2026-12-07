@@ -176,6 +176,7 @@ fun MobileApp(
                                 container = container,
                                 actions = actions,
                                 onOpenProgramming = actions.openProgramming,
+                                rootRequests = nav.rootRequests,
                             )
                         }
                     }
@@ -192,6 +193,7 @@ private fun TabRoot(
     container: AppContainer,
     actions: es.libretres.ui.CatalogActions,
     onOpenProgramming: (String, String) -> Unit,
+    rootRequests: Map<Tab, Int>,
 ) {
     when (tab) {
         Tab.HOME -> PortadaScreen(
@@ -208,18 +210,21 @@ private fun TabRoot(
             onOpenRow = actions.openRow,
             onOpenLive = actions.openLive,
             onError = actions.showMessage,
+            reselectRequest = rootRequests.getValue(Tab.HOME),
         )
         Tab.LIVE -> LiveScreen(
             repository = container.catalogRepository,
             onPlay = actions.playItem,
             onOpenProgramming = onOpenProgramming,
             onError = actions.showMessage,
+            reselectRequest = rootRequests.getValue(Tab.LIVE),
         )
         Tab.SEARCH -> SearchScreen(
             repository = container.catalogRepository,
             history = container.watchHistory,
             onOpenItem = actions.openItem,
             onError = actions.showMessage,
+            reselectRequest = rootRequests.getValue(Tab.SEARCH),
         )
         Tab.EXPLORE -> ExploreScreen(
             repository = container.catalogRepository,
@@ -231,6 +236,7 @@ private fun TabRoot(
                     actions.open(entry.toItem())
                 }
             },
+            reselectRequest = rootRequests.getValue(Tab.EXPLORE),
         )
     }
 }

@@ -42,6 +42,8 @@ import es.libretres.domain.ExploreSectionKind
 import es.libretres.ui.ExploreUiState
 import es.libretres.ui.rememberExploreScreen
 import es.libretres.ui.text
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import es.libretres.ui.RootReselectionEffect
 
 /**
  * Explorar como el menú de la app oficial, en rejilla adaptativa: dos columnas en
@@ -56,6 +58,7 @@ fun ExploreScreen(
     repository: CatalogRepository,
     onOpenEntry: (ExploreEntry) -> Unit,
     onOpenSettings: (() -> Unit)? = null,
+    reselectRequest: Int = 0,
 ) {
     val screen = rememberExploreScreen(repository)
     ExploreContent(
@@ -63,6 +66,7 @@ fun ExploreScreen(
         onOpenEntry = onOpenEntry,
         onRetry = screen.viewModel::retry,
         onOpenSettings = onOpenSettings,
+        reselectRequest = reselectRequest,
     )
 }
 
@@ -72,8 +76,11 @@ internal fun ExploreContent(
     onOpenEntry: (ExploreEntry) -> Unit,
     onRetry: () -> Unit,
     onOpenSettings: (() -> Unit)? = null,
+    reselectRequest: Int = 0,
 ) {
     val context = LocalContext.current
+    val gridState = rememberLazyGridState()
+    RootReselectionEffect(reselectRequest) { gridState.animateScrollToItem(0) }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -96,6 +103,7 @@ internal fun ExploreContent(
                 onRetry = onRetry,
             )
             else -> LazyVerticalGrid(
+                state = gridState,
                 columns = GridCells.Adaptive(minSize = 160.dp),
                 contentPadding = PaddingValues(start = ScreenPadding, end = ScreenPadding, top = 8.dp, bottom = 32.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),

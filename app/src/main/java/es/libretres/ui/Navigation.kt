@@ -59,9 +59,15 @@ sealed interface UiMessage {
 /**
  * Clave estable de una entrada de navegación: la raíz de la pestaña o su posición
  * en la pila. Un mismo destino puede repetirse en la pila (programa -> vídeo ->
- * programa), así que la clave es la posición y no el destino.
+ * programa), así que la clave es la posición y no el destino. [generation] cambia
+ * cuando un enlace sustituye las pilas: la ficha nueva no hereda el scroll ni la
+ * pestaña de la que ocupaba antes la misma posición.
  */
-fun entryKey(tab: Tab, index: Int): String = if (index < 0) "$tab/root" else "$tab/$index"
+fun entryKey(tab: Tab, index: Int, generation: Int = 0): String = when {
+    index < 0 -> "$tab/root"
+    generation == 0 -> "$tab/$index"
+    else -> "$tab/$index@$generation"
+}
 
 fun globalEntryKey(destination: GlobalDestination): String = when (destination) {
     GlobalDestination.Settings -> "global/settings"
@@ -75,6 +81,10 @@ data class NavigationState(
      * pinta encima, se cierra con Atrás y desaparece al elegir cualquier pestaña.
      */
     val global: GlobalDestination? = null,
+    /** Cuántas veces un enlace externo ha sustituido las pilas (ver [entryKey]). */
+    val generation: Int = 0,
+    /** Peticiones a la raíz al volver a pulsar su sección activa (subir o enfocar la búsqueda). */
+    val rootRequests: Map<Tab, Int> = Tab.entries.associateWith { 0 },
     val message: UiMessage? = null,
 ) {
     val stack: List<Destination> get() = stacks.getValue(tab)
@@ -88,12 +98,12 @@ data class NavigationState(
     val canGoBack: Boolean get() = global != null || stack.isNotEmpty() || tab != Tab.HOME
 
     /** Clave de la pantalla visible. */
-    val currentKey: String get() = global?.let(::globalEntryKey) ?: entryKey(tab, stack.lastIndex)
+    val currentKey: String get() = global?.let(::globalEntryKey) ?: entryKey(tab, stack.lastIndex, generation)
 
     /** Claves de todas las entradas vivas, en cualquier pestaña. */
     val liveKeys: Set<String>
         get() = stacks
-            .flatMapTo(mutableSetOf()) { (tab, stack) -> (-1 until stack.size).map { entryKey(tab, it) } }
+            .flatMapTo(mutableSetOf()) { (tab, stack) -> (-1 until stack.size).map { entryKey(tab, it, generation) } }
             .apply { global?.let { add(globalEntryKey(it)) } }
 }
 
@@ -136,9 +146,13 @@ class NavigationViewModel(private val savedStateHandle: SavedStateHandle) : View
             navigate(current.copy(tab = tab))
             return
         }
-        // Repetir la pestaña activa vuelve a su raíz, como en las apps M3.
-        navigate(current.copy(stacks = current.stacks + (tab to emptyList())))
-        current.stack.indices.forEach { release(entryKey(tab, it)) }
+        // Repetir la sección activa vuelve a su raíz y le pide su acción: subir
+        // al principio o, en Buscar, enfocar el campo.
+        navigate(current.copy(
+            stacks = current.stacks + (tab to emptyList()),
+            rootRequests = current.rootRequests + (tab to current.rootRequests.getValue(tab) + 1),
+        ))
+        current.stack.indices.forEach { release(entryKey(tab, it, current.generation)) }
     }
 
     fun push(destination: Destination) {
@@ -171,11 +185,12 @@ class NavigationViewModel(private val savedStateHandle: SavedStateHandle) : View
                 tab = Tab.HOME,
                 stacks = emptyStacks + (Tab.HOME to listOf(destination)),
                 global = null,
+                generation = current.generation + 1,
             ),
         )
         current.global?.let { release(globalEntryKey(it)) }
         current.stacks.forEach { (tab, stack) ->
-            stack.indices.forEach { release(entryKey(tab, it)) }
+            stack.indices.forEach { release(entryKey(tab, it, current.generation)) }
         }
     }
 
