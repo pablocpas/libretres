@@ -11,8 +11,16 @@ export type ProgramBody =
   | { type: 'noEpisodes'; error: LoadError | null }
   | { type: 'failed'; error: LoadError };
 
-export function isSingleVideoOf(episodes: readonly CatalogItem[], formatId: string): boolean {
-  return episodes.length === 1 && episodes[0].monoChapter && episodes[0].formatId === formatId;
+export function isSingleVideoOf(
+  episodes: readonly CatalogItem[],
+  formatId: string,
+  formatMonoChapter = false,
+): boolean {
+  if (episodes.length !== 1) return false;
+  const ep = episodes[0];
+  const isMono = ep.monoChapter || formatMonoChapter;
+  const belongs = ep.formatId == null || ep.formatId === formatId;
+  return isMono && belongs;
 }
 
 export function programBody(input: {
@@ -24,7 +32,9 @@ export function programBody(input: {
 }): ProgramBody {
   if (input.isLoading && input.episodes.length === 0) return { type: 'loading' };
   if (input.episodes.length > 0) {
-    return isSingleVideoOf(input.episodes, input.formatId) ? { type: 'singleVideo' } : { type: 'episodes' };
+    return isSingleVideoOf(input.episodes, input.formatId, input.detail?.monoChapter === true)
+      ? { type: 'singleVideo' }
+      : { type: 'episodes' };
   }
   if (input.detail == null && input.error != null) return { type: 'failed', error: input.error };
   return { type: 'noEpisodes', error: input.error };

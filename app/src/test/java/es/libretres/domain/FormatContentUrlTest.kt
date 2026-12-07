@@ -47,8 +47,8 @@ class FormatContentUrlTest {
 
     @Test
     fun `los clips no son los capitulos de un formato`() {
-        val clips = "https://api.atresplayer.com/client/v1/row/search?entityType=ATPClip&formatId=f1"
+        val clips = "https://api.atresplayer.com/client/v1/row/search?entityType=ATPVideo&formatId=f1"
         val url = AtresplayerUrls.formatContentUrl(formatId = "f1", rows = listOf(row("VIDEO", clips)))
-        assertTrue("un clip no es el contenido del formato", url.contains("entityType=ATPEpisode"))
+        assertTrue("un clip (ATPVideo) no es el contenido del formato: $url", url.contains("entityType=ATPEpisode"))
     }
 }

@@ -123,8 +123,9 @@
   );
 
   const tabs = $derived.by((): FichaTab[] => {
+    if (body.type === 'loading') return [];
     const out: FichaTab[] = [];
-    if (body.type === 'episodes' || body.type === 'noEpisodes' || body.type === 'loading') out.push('EPISODES');
+    if (body.type === 'episodes' || body.type === 'noEpisodes') out.push('EPISODES');
     if (nonCastRelated.length > 0) out.push('RELATED');
     if (hasDetails) out.push('DETAILS');
     return out;
@@ -188,6 +189,29 @@
           if (!signal.aborted) related = related.filter((s) => s.row.id !== row.id);
         },
       );
+    }
+
+    // Las películas (`monoChapter: true`) publican el enlace directo a su vídeo en `episode`.
+    if (pageDetail.episodeHref && selectedSeasonId == null) {
+      try {
+        const epPage = (await repository.loadPage(pageDetail.episodeHref, { forceRefresh, signal })).value;
+        if (signal.aborted) return;
+        const single: CatalogItem = {
+          ...epPage.item,
+          kind: epPage.item.kind === 'UNKNOWN' ? 'EPISODE' : epPage.item.kind,
+          formatId: epPage.item.formatId ?? id,
+          monoChapter: true,
+        };
+        episodes = [single];
+        headerEpisodes = [single];
+        page = 0;
+        totalPages = 1;
+        isLoading = false;
+        return;
+      } catch (e) {
+        if (isAbort(e) || signal.aborted) return;
+        // Si fallara el enlace directo, se intenta la búsqueda de episodios.
+      }
     }
 
     if (!episodesUrl) {
@@ -260,6 +284,7 @@
     moreController?.abort();
   });
 
+  const singleVideoDuration = $derived(body.type === 'singleVideo' ? episodes[0]?.durationMs ?? null : null);
   const synopsis = $derived(htmlToParagraphs(detail?.description));
   const backdrop = $derived(detail ? backdropUrlOf(detail.images) : known ? backdropUrlOf(known.images) : null);
   const channelLogo = $derived(channel?.whiteLogoUrl ?? channel?.logoUrl ?? detail?.channelLogoUrl ?? null);
@@ -286,7 +311,7 @@
       backdropUrl={backdrop}
       channelLogoUrl={channelLogo}
       {title}
-      meta={detail ? formatMetaLine(detail) : null}
+      meta={detail ? formatMetaLine(detail, singleVideoDuration) : null}
       claim={detail?.claim}
       {synopsis}
       {facts}
@@ -315,6 +340,8 @@
 
   {#if body.type === 'failed'}
     <Panels kind="message" message={errorText(body.error)} onretry={() => load(true)} />
+  {:else if body.type === 'loading'}
+    <Panels kind="loading" compact />
   {:else if current === 'EPISODES'}
     {#if detail && detail.seasons.length > 1 && !detail.monoChapter}
       <div class="chips seasons" role="group" aria-label="Temporadas">
@@ -325,9 +352,7 @@
       </div>
     {/if}
 
-    {#if body.type === 'loading'}
-      <Panels kind="loading" compact />
-    {:else if body.type === 'noEpisodes'}
+    {#if body.type === 'noEpisodes'}
       <Panels
         kind="message"
         compact

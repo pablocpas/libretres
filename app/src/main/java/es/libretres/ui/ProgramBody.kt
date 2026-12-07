@@ -44,7 +44,11 @@ sealed interface ProgramBody {
 fun programBody(state: ProgramUiState): ProgramBody = when {
     state.isLoading && state.episodes.isEmpty() -> ProgramBody.Loading
     state.episodes.isNotEmpty() ->
-        if (state.episodes.isSingleVideoOf(state.formatId)) ProgramBody.SingleVideo else ProgramBody.Episodes
+        if (state.episodes.isSingleVideoOf(state.formatId, state.detail?.monoChapter == true)) {
+            ProgramBody.SingleVideo
+        } else {
+            ProgramBody.Episodes
+        }
     // Sin ficha y con error no hay ni cabecera: paño entero con el motivo.
     state.detail == null && state.error != null -> ProgramBody.Failed(state.error)
     else -> ProgramBody.NoEpisodes(state.error)
@@ -52,10 +56,13 @@ fun programBody(state: ProgramUiState): ProgramBody = when {
 
 /**
  * Una película publica su propio vídeo como el único "episodio" del formato: un solo
- * elemento, marcado `monoChapter` y del mismo formato que la ficha.
+ * elemento, marcado `monoChapter` (en el propio episodio o en la ficha del formato)
+ * y perteneciente a este formato.
  *
  * La lista se usa tal cual para decidir qué reproduce el botón grande —una película
  * sin historial sigue teniendo "Reproducir"—, pero no se pinta.
  */
-fun List<CatalogItem>.isSingleVideoOf(formatId: String): Boolean =
-    size == 1 && first().monoChapter && first().formatId == formatId
+fun List<CatalogItem>.isSingleVideoOf(formatId: String, formatMonoChapter: Boolean = false): Boolean =
+    size == 1 &&
+        (first().monoChapter || formatMonoChapter) &&
+        (first().formatId == null || first().formatId == formatId)

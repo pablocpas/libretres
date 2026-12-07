@@ -84,4 +84,21 @@ describe('parser contra respuestas reales de la API', () => {
     const ep = parsePlayer(readFixture('player_episode.json'));
     expect(choosePlaybackSource(ep.sources)?.src).toContain('https://');
   });
+
+  it('detecta `format.monoChapter` y `episode` directo en fichas de película', () => {
+    const raw = JSON.stringify({
+      id: 'fmt-movie',
+      title: 'Película de ejemplo',
+      pageType: 'FORMAT',
+      category: 'Cine',
+      episode: 'https://api.atresplayer.com/client/v1/page/episode/ep-movie',
+      format: { id: 'fmt-movie', title: 'Película de ejemplo', monoChapter: true },
+      rows: [
+        { type: 'VIDEO', title: 'Clips', href: 'https://api.atresplayer.com/client/v1/row/search?entityType=ATPVideo&formatId=fmt-movie' },
+      ],
+    });
+    const detail = parsePageDetail(raw);
+    expect(detail.item.monoChapter).toBe(true);
+    expect(detail.episodeHref).toBe('https://api.atresplayer.com/client/v1/page/episode/ep-movie');
+  });
 });

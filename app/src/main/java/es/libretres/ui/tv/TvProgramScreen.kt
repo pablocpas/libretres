@@ -138,7 +138,7 @@ fun TvProgramScreen(
                 }
             }
             // Una película no se lista a sí misma: su vídeo ya está en la cabecera.
-            val showEpisodes = !state.episodes.isSingleVideoOf(state.formatId)
+            val showEpisodes = !state.episodes.isSingleVideoOf(state.formatId, state.detail?.monoChapter == true)
             if (showEpisodes) {
                 item(key = "episodes") {
                     when {

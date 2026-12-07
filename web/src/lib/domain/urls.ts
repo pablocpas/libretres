@@ -35,16 +35,16 @@ export const AtresplayerUrls = {
 
   /**
    * Fila con el contenido propio de un formato, para pedir sus capítulos.
-   * No vale buscar la fila por su tipo: la ficha de una película publica filas
-   * `EPISODE`/`VIDEO` de otros formatos. Lo que identifica la fila propia es
-   * `entityType=ATPEpisode|ATPVideo` junto con `formatId`.
+   * No vale buscar la fila por su tipo: las películas publican filas `EPISODE` de
+   * otros formatos ("Contenido Relacionado") y filas `VIDEO` con `entityType=ATPVideo`
+   * que son Clips. Lo único que identifica la fila propia de episodios es
+   * `entityType=ATPEpisode` junto con `formatId`; si falta, se pide la búsqueda.
    */
   formatContentUrl(formatId: string, seasonId: string | null = null, rows: HomeRow[] = []): string {
     const hrefs = rows.map((r) => r.contentUrl).filter((u): u is string => Boolean(u));
-    const own = (entity: string) => hrefs.find((h) => h.includes(`formatId=${formatId}`) && h.includes(`entityType=${entity}`));
+    const own = hrefs.find((h) => h.includes(`formatId=${formatId}`) && h.includes('entityType=ATPEpisode'));
     return (
-      own('ATPEpisode') ??
-      own('ATPVideo') ??
+      own ??
       `${API}client/v1/row/search?entityType=ATPEpisode&formatId=${encodeURIComponent(formatId)}${seasonId ? `&seasonId=${encodeURIComponent(seasonId)}` : ''}`
     );
   },

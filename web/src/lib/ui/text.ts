@@ -131,10 +131,11 @@ export function videoDetailMetaLine(item: CatalogItem): string | null {
   return parts.length ? parts.join(' · ') : null;
 }
 
-/** Línea de datos de cabecera de formato. */
-export function formatMetaLine(detail: FormatDetail): string | null {
+/** Línea de datos de cabecera de formato (con duración si es una película de un solo vídeo). */
+export function formatMetaLine(detail: FormatDetail, durationMs: number | null = null): string | null {
   const parts = [
     detail.productionYear,
+    durationLabel(durationMs),
     ageRatingLabel(detail.ageRating),
     detail.genre ?? detail.category,
   ].filter(Boolean);

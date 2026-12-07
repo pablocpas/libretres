@@ -188,6 +188,35 @@ class ProgramViewModel(
             mutableUiState.update { it.copy(related = rows.map { row -> HomeSection(row, SectionState.Loading) }) }
             rows.forEach { row -> sectionsScope.launch { loadSection(row) } }
 
+            // Las películas (`monoChapter: true`) publican en `episode` el enlace directo a su vídeo.
+            val directEpisodeHref = detail.episodeHref?.takeIf { seasonId == null }
+            if (directEpisodeHref != null) {
+                try {
+                    val episodePage = repository.loadPage(directEpisodeHref, forceRefresh)
+                    val ep = episodePage.value.item
+                    val single = ep.copy(
+                        kind = if (ep.kind == es.libretres.domain.ContentKind.UNKNOWN) es.libretres.domain.ContentKind.EPISODE else ep.kind,
+                        formatId = ep.formatId ?: mutableUiState.value.formatId,
+                        playerHref = episodePage.value.playerHref ?: ep.playerHref,
+                        monoChapter = true,
+                    )
+                    mutableUiState.update {
+                        it.copy(
+                            episodes = listOf(single),
+                            page = 0,
+                            totalPages = 1,
+                            isLoading = false,
+                            isStale = it.isStale || episodePage.isStale,
+                        )
+                    }
+                    return@launch
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    // Si el enlace directo falla, se intenta la búsqueda de episodios.
+                }
+            }
+
             val url = episodesUrl
             if (url.isBlank()) {
                 mutableUiState.update { it.copy(episodes = emptyList(), page = 0, totalPages = 1, isLoading = false) }

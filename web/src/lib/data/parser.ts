@@ -29,6 +29,8 @@ export interface PageDetail {
   item: CatalogItem;
   rows: HomeRow[];
   seasons: FormatSeason[];
+  /** En formatos de un solo capítulo (películas), enlace directo a la página del vídeo. */
+  episodeHref: string | null;
   playerHref: string | null;
   startOverHref: string | null;
   nextHref: string | null;
@@ -408,6 +410,8 @@ export function parsePageDetail(raw: string): PageDetail {
   const genres = asArr(root.genres).filter((g): g is string => typeof g === 'string' && g.trim().length > 0);
   const base = parseItem(root);
   const playerHref = sanitizeUrl(str(root, 'urlVideo'));
+  const episodeHref = sanitizeUrl(str(root, 'episode'));
+  const monoChapter = base.monoChapter || (format ? bool(format, 'monoChapter') === true : false);
   const tags: ExploreEntry[] = [];
   for (const el of asArr(root.tags)) {
     const tag = asObj(el);
@@ -426,6 +430,7 @@ export function parsePageDetail(raw: string): PageDetail {
     item: {
       ...base,
       playerHref: playerHref ?? base.playerHref,
+      monoChapter,
       formatId: (format ? str(format, 'id') : null) ?? base.formatId,
       formatTitle: ((format ? str(format, 'title') : null) ?? str(root, 'format'))?.trim() || base.formatTitle,
       seasonTitle: (season ? str(season, 'title') : null)?.trim() || base.seasonTitle,
@@ -434,6 +439,7 @@ export function parsePageDetail(raw: string): PageDetail {
     },
     rows: parseRows(root),
     seasons: parseSeasons(root),
+    episodeHref,
     playerHref,
     startOverHref: sanitizeUrl(str(root, 'urlVideoStartOver')),
     nextHref: sanitizeUrl(str(root, 'urlNextVideo')),

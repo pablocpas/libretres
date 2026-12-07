@@ -107,12 +107,14 @@ describe('CatalogModels y ProgramBody', () => {
     });
   });
 
-  it('localiza la fila propia del formato sin confundirse con filas relacionadas', () => {
+  it('localiza la fila propia del formato sin confundirse con clips (ATPVideo) ni filas relacionadas', () => {
     const rows: HomeRow[] = [
-      { id: 0, title: 'Relacionado', type: 'EPISODE', layout: 'LANDSCAPE', size: 'L', contentUrl: 'https://api.atresplayer.com/client/v1/row/search?entityType=ATPEpisode&formatId=other', hideTitle: false, subtitle: null },
-      { id: 1, title: 'Capítulos', type: 'EPISODE', layout: 'LANDSCAPE', size: 'L', contentUrl: 'https://api.atresplayer.com/client/v1/row/search?entityType=ATPEpisode&formatId=fmt1', hideTitle: false, subtitle: null },
+      { id: 0, title: 'Clips', type: 'VIDEO', layout: 'LANDSCAPE', size: 'L', contentUrl: 'https://api.atresplayer.com/client/v1/row/search?entityType=ATPVideo&formatId=fmt1', hideTitle: false, subtitle: null },
+      { id: 1, title: 'Relacionado', type: 'EPISODE', layout: 'LANDSCAPE', size: 'L', contentUrl: 'https://api.atresplayer.com/client/v1/row/recommended?contentType=ATPEpisode&formatId=fmt1', hideTitle: false, subtitle: null },
     ];
-    expect(AtresplayerUrls.formatContentUrl('fmt1', null, rows)).toContain('formatId=fmt1');
+    const url = AtresplayerUrls.formatContentUrl('fmt1', null, rows);
+    expect(url).toContain('entityType=ATPEpisode');
+    expect(url).toContain('formatId=fmt1');
     expect(isFlatCandidate(rows[0])).toBe(true);
   });
 });

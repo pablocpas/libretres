@@ -37,6 +37,8 @@ data class PageDetail(
     val item: CatalogItem,
     val rows: List<HomeRow>,
     val seasons: List<FormatSeason>,
+    /** En formatos de un solo capítulo (películas), enlace directo a la página del vídeo. */
+    val episodeHref: String? = null,
     val playerHref: String?,
     val startOverHref: String?,
     val nextHref: String?,
@@ -207,6 +209,7 @@ class AtresplayerJsonParser(
         val genres = root.arr("genres").orEmpty()
             .mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.takeIf { text -> text.isNotBlank() } }
         val base = item(root)
+        val monoChapter = base.monoChapter || format?.bool("monoChapter") == true
         return PageDetail(
             item = base.copy(
                 formatId = format?.str("id") ?: base.formatId,
@@ -214,6 +217,7 @@ class AtresplayerJsonParser(
                 seasonTitle = season?.str("title")?.trim() ?: base.seasonTitle,
                 genre = genres.takeIf { it.isNotEmpty() }?.joinToString(" · ") ?: base.genre,
                 description = base.description ?: root.str("shortDescription"),
+                monoChapter = monoChapter,
             ),
             tags = root.arr("tags").orEmpty().mapNotNull { element ->
                     val tag = element as? JsonObject ?: return@mapNotNull null
@@ -230,6 +234,7 @@ class AtresplayerJsonParser(
                 },
             rows = rows(root),
             seasons = seasons(root),
+            episodeHref = root.str("episode"),
             playerHref = root.str("urlVideo"),
             startOverHref = root.str("urlVideoStartOver"),
             nextHref = root.str("urlNextVideo"),

@@ -32,23 +32,20 @@ object AtresplayerUrls {
     /**
      * Fila con el contenido propio de un formato, para pedir sus capítulos.
      *
-     * No vale buscar la fila por su tipo: la ficha de una película publica filas
-     * `EPISODE`/`VIDEO` que son de **otros** formatos ("Contenido relacionado", "Te
-     * puede interesar"), y tomarlas por los episodios dejaba la lista vacía. Lo que
-     * identifica la fila propia es la consulta: `entityType=ATPEpisode|ATPVideo` **y**
-     * el `formatId`. Si la ficha no la publica (pasa con las películas), se pide la
-     * búsqueda.
+     * No vale buscar la fila por su tipo: las películas publican filas `EPISODE` de
+     * **otros** formatos ("Contenido Relacionado") y filas `VIDEO` con
+     * `entityType=ATPVideo` que son **Clips**, no la película. Lo único que
+     * identifica la fila propia de capítulos es `entityType=ATPEpisode` junto con
+     * `formatId`. Si la ficha no la publica, se pide la búsqueda.
      */
     fun formatContentUrl(
         formatId: String,
         seasonId: String? = null,
         rows: List<HomeRow> = emptyList(),
     ): String {
-        val hrefs = rows.mapNotNull { it.contentUrl }
-        val own = { entity: String ->
-            hrefs.firstOrNull { it.contains("formatId=$formatId") && it.contains("entityType=$entity") }
-        }
-        return own("ATPEpisode") ?: own("ATPVideo") ?: buildString {
+        val own = rows.mapNotNull { it.contentUrl }
+            .firstOrNull { it.contains("formatId=$formatId") && it.contains("entityType=ATPEpisode") }
+        return own ?: buildString {
             append(API).append("client/v1/row/search?entityType=ATPEpisode&formatId=").append(formatId)
             if (!seasonId.isNullOrBlank()) append("&seasonId=").append(seasonId)
         }
