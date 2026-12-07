@@ -461,8 +461,8 @@ internal fun SectionRetry(
 }
 
 /**
- * Orden de una categoría completa: Más vistos, Últimos o A-Z. En la app oficial está
- * tras el botón «Filtrar»; aquí, a la vista, como pastillas de una sola elección.
+ * Orden de una categoría completa, con las opciones del botón «Filtrar» de la app
+ * oficial; aquí, a la vista, como pastillas de una sola elección.
  */
 @Composable
 private fun SortChips(options: List<SortOrder>, selected: SortOrder, onSelect: (SortOrder) -> Unit) {

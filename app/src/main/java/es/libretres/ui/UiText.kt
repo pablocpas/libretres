@@ -201,6 +201,8 @@ fun es.libretres.domain.SortOrder.labelRes(): Int = when (this) {
     es.libretres.domain.SortOrder.POPULAR -> es.libretres.R.string.sort_popular
     es.libretres.domain.SortOrder.LATEST -> es.libretres.R.string.sort_latest
     es.libretres.domain.SortOrder.AZ -> es.libretres.R.string.sort_az
+    es.libretres.domain.SortOrder.ZA -> es.libretres.R.string.sort_za
+    es.libretres.domain.SortOrder.RECOMMENDED -> es.libretres.R.string.sort_recommended
 }
 
 /**

@@ -195,6 +195,16 @@ fun TvVideoScreen(
                                 ) { onOpenItem(program) }
                             }
                             favorite?.let { TvFavoriteButton(it) }
+                            // Desde un clip, el capítulo del que sale; y el tráiler.
+                            state.fullEpisode?.let { episode ->
+                                TvChoiceButton(stringResource(R.string.action_full_episode), selected = false) {
+                                    onOpenItem(episode)
+                                }
+                            }
+                            state.trailer?.let { clip ->
+                                val trailer = stringResource(R.string.action_trailer)
+                                TvChoiceButton(trailer, selected = false) { onPlay(clip.copy(title = trailer), false, false) }
+                            }
                         }
                     }
                 }
@@ -263,6 +273,8 @@ fun TvVideoScreen(
                             ageRating = state.facts.ageRating,
                             originalTitle = state.facts.originalTitle,
                             tags = state.facts.tags,
+                            languages = state.facts.languages,
+                            contentWarnings = state.facts.contentWarnings,
                         ),
                         channel = state.channel,
                         cast = state.related.castItems(),

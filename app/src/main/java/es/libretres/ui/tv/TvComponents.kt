@@ -1,5 +1,6 @@
 package es.libretres.ui.tv
 
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -346,14 +347,29 @@ internal fun TvItemCard(
                 TvArtwork(item.imageFor(layout, size), Modifier.fillMaxSize())
                 rank?.let { TvRankBadge(it, Modifier.align(Alignment.BottomStart)) }
                 bar?.let { TvProgressStrip(it, Modifier.align(Alignment.BottomCenter)) }
+                // Casilla de calendario cerrada: apagada y con candado.
+                if (item.locked) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .matchParentSize()
+                            .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f)),
+                    ) {
+                        androidx.tv.material3.Icon(
+                            androidx.compose.material.icons.Icons.Filled.Lock,
+                            contentDescription = stringResource(es.libretres.R.string.calendar_locked_generic),
+                            tint = androidx.compose.ui.graphics.Color.White,
+                        )
+                    }
+                }
             }
             if (item.hideText) return@Column
+            val second = (item.sticker ?: item.subtitle ?: item.metaLine(context)).takeIf { !layout.isVerticalCard }
+            // Sin nada que escribir (una casilla de calendario), no se deja un hueco.
+            if (item.title.isBlank() && second == null) return@Column
             Spacer(Modifier.height(12.dp))
             TvCardTitle(item.title, layout)
-            if (!layout.isVerticalCard) {
-                val second = item.sticker ?: item.subtitle ?: item.metaLine(context)
-                second?.let { TvCardSubtitle(it) }
-            }
+            second?.let { TvCardSubtitle(it) }
         } else {
             TvLiveItemCard(item, live, layout, size, onClick, rank)
         }

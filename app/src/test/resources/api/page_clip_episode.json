@@ -1,0 +1,230 @@
+{
+    "id": "6b15dade1cfa180007fe4edc",
+    "title": "El momento en el que descubrió que tenía VIH",
+    "seoTitle": "Eduardo Casanova recuerda cuando descubrió que tenía VIH con 17 años",
+    "description": "Eduardo Casanova recuerda cuando descubrió que tenía VIH. Recibió el diagnóstico con tan solo 17 años.",
+    "seoDescription": "Casanova recuerda cómo se encontraba cuando conoció la noticia.Eduardo Casanova recuerda cuando descubrió que tenía VIH con 17 años",
+    "rows": [
+        {
+            "type": "VIDEO",
+            "useHideTextRow": false,
+            "title": "Clips",
+            "href": "https://api.atresplayer.com/client/v1/row/search?entityType=ATPVideo&videoId=6b15dade1cfa180007fe4edc&hidePretitle=true&sortType=THE_LAST",
+            "rowSize": "M",
+            "hidePretitle": true
+        },
+        {
+            "type": "SHORTS",
+            "useHideTextRow": false,
+            "title": "Shorts",
+            "href": "https://api.atresplayer.com/client/v1/row/search?entityType=ATPShort&sortType=THE_LAST&videoId=6b15dade1cfa180007fe4edc&hidePretitle=true&rowType=SHORTS",
+            "rowSize": "M",
+            "hidePretitle": true
+        },
+        {
+            "type": "EPISODE",
+            "useHideTextRow": false,
+            "title": "Capítulos",
+            "href": "https://api.atresplayer.com/client/v1/row/search?entityType=ATPEpisode&videoId=6b15dade1cfa180007fe4edc&progress=true&hidePretitle=true",
+            "rowSize": "M",
+            "hidePretitle": true
+        },
+        {
+            "type": "VERTICAL_FORMAT",
+            "useHideTextRow": true,
+            "title": "Te puede interesar",
+            "href": "https://api.atresplayer.com/client/v1/row/recommended?context=video_page&contextValue=6b15dade1cfa180007fe4edc&contentType=ATPFormat&channelId=5a6a172c7ed1a834493ebf6b&categoryId=5b067bf3986b28b0a27c2f42&formatId=69aeb8609868b0e49f84656b",
+            "recommended": true,
+            "rowSize": "M"
+        },
+        {
+            "type": "FACES",
+            "useHideTextRow": false,
+            "title": "Caras",
+            "href": "https://api.atresplayer.com/client/v1/row/search?entityType=ATPCharacter&videoId=6b15dade1cfa180007fe4edc",
+            "rowSize": "M"
+        },
+        {
+            "type": "NEWS",
+            "useHideTextRow": false,
+            "title": "Actualidad",
+            "href": "https://api.atresplayer.com/client/v1/row/search?entityType=ATPNews&formatId=69aeb8609868b0e49f84656b",
+            "rowSize": "M"
+        }
+    ],
+    "image": {
+        "title": "El momento en el que descubrió que tenía VIH",
+        "alt": null,
+        "pathHorizontal": "https://imagenes.atresplayer.com/atp/clipping/cmsimages01/2026/12/06/A2188EA9-E8EA-428D-9DC5-841CEB19D295/",
+        "pathVertical": null,
+        "pathCharacter": null,
+        "images": {
+            "HORIZONTAL": {
+                "path": "https://imagenes.atresplayer.com/atp/clipping/cmsimages01/2026/12/06/A2188EA9-E8EA-428D-9DC5-841CEB19D295/"
+            }
+        }
+    },
+    "pageType": "VIDEO",
+    "rrss": {
+        "url": "/lasexta/documentales/sidosa/clips/eduardo-casanova-recuerda-cuando-descubrio-que-tenia-vih-con-17-anos_6b15dade1cfa180007fe4edc/",
+        "title": "El momento en el que descubrió que tenía VIH",
+        "twitter": {
+            "quote": "El momento en el que descubrió que tenía VIH"
+        },
+        "facebook": {
+            "quote": "El momento en el que descubrió que tenía VIH"
+        },
+        "whatsapp": {
+            "quote": "El momento en el que descubrió que tenía VIH",
+            "separator": " - "
+        }
+    },
+    "mainChannel": "5a6a172c7ed1a834493ebf6b",
+    "self": {
+        "url": "/lasexta/documentales/sidosa/clips/eduardo-casanova-recuerda-cuando-descubrio-que-tenia-vih-con-17-anos_6b15dade1cfa180007fe4edc/",
+        "href": "https://api.atresplayer.com/client/v1/page/video/6b15dade1cfa180007fe4edc"
+    },
+    "urlVideo": "https://api.atresplayer.com/player/v1/video/6b15dade1cfa180007fe4edc",
+    "advGoogle": {
+        "adUnit": "/documentales/sidosa",
+        "keyValues": {
+            "canal": "lasexta",
+            "ageRating": "PLUS_16"
+        },
+        "url": "/lasexta/documentales/sidosa/clips/eduardo-casanova-recuerda-cuando-descubrio-que-tenia-vih-con-17-anos_6b15dade1cfa180007fe4edc/"
+    },
+    "publicationDate": 1796110582052,
+    "lastModifiedDate": 1796594881742,
+    "maxQuality": "HD",
+    "tags": [
+        {
+            "title": "Entrevista",
+            "link": {
+                "url": "/genero/entrevista_5a7ae0db986b2861ee72422c/",
+                "href": "https://api.atresplayer.com/client/v1/page/genre/5a7ae0db986b2861ee72422c",
+                "pageType": "GENRE"
+            }
+        },
+        {
+            "title": "Historias humanas",
+            "link": {
+                "url": "/coleccion/historias-humanas_5edcdc137ed1a8607987a165/",
+                "href": "https://api.atresplayer.com/client/v1/page/keyword/5edcdc137ed1a8607987a165",
+                "pageType": "KEYWORD"
+            }
+        },
+        {
+            "title": "Mucho orgullo",
+            "link": {
+                "url": "/coleccion/mucho-orgullo_5ebab3ba7ed1a8354e41ffbd/",
+                "href": "https://api.atresplayer.com/client/v1/page/keyword/5ebab3ba7ed1a8354e41ffbd",
+                "pageType": "KEYWORD"
+            }
+        },
+        {
+            "title": "Nos importa",
+            "link": {
+                "url": "/coleccion/nos-importa_5edfbf3c7ed1a898cfd15ea5/",
+                "href": "https://api.atresplayer.com/client/v1/page/keyword/5edfbf3c7ed1a898cfd15ea5",
+                "pageType": "KEYWORD"
+            }
+        },
+        {
+            "title": "A fondo",
+            "link": {
+                "url": "/coleccion/a-fondo_5ec39a8d7ed1a8470a02dec8/",
+                "href": "https://api.atresplayer.com/client/v1/page/keyword/5ec39a8d7ed1a8470a02dec8",
+                "pageType": "KEYWORD"
+            }
+        },
+        {
+            "title": "Piano, piano",
+            "link": {
+                "url": "/coleccion/piano-piano_5ec3940d7ed1a846f3f9cc0b/",
+                "href": "https://api.atresplayer.com/client/v1/page/keyword/5ec3940d7ed1a846f3f9cc0b",
+                "pageType": "KEYWORD"
+            }
+        }
+    ],
+    "metricType": "contenido:clips",
+    "shortDescription": "Eduardo Casanova recuerda cuando descubrió que tenía VIH. Recibió el diagnóstico con tan solo 17 años.",
+    "categoryLink": {
+        "title": "Documentales",
+        "link": {
+            "url": "/documentales/",
+            "href": "https://api.atresplayer.com/client/v1/page/channel/5a6b32667ed1a834493ec03b?categoryId=5b067bf3986b28b0a27c2f42",
+            "pageType": "CATEGORY"
+        }
+    },
+    "genreLink": {
+        "title": "Entrevista",
+        "link": {
+            "url": "/genero/entrevista_5a7ae0db986b2861ee72422c/",
+            "href": "https://api.atresplayer.com/client/v1/page/genre/5a7ae0db986b2861ee72422c",
+            "pageType": "GENRE"
+        }
+    },
+    "logoURL": "https://imagenes.atresplayer.com/atp/clipping/cmsimages01/2026/03/09/E62DE957-262A-40E3-BA04-57E2AF27701C.png",
+    "seasons": [
+        {
+            "title": "Sidosa",
+            "link": {
+                "url": "/lasexta/documentales/sidosa/sidosa/",
+                "href": "https://api.atresplayer.com/client/v1/page/format/69aeb8609868b0e49f84656b?seasonId=69aedf759817b0e4666e786e",
+                "pageType": "SEASON"
+            }
+        }
+    ],
+    "currentSeason": {
+        "title": "Sidosa",
+        "link": {
+            "url": "/lasexta/documentales/sidosa/sidosa/",
+            "href": "https://api.atresplayer.com/client/v1/page/format/69aeb8609868b0e49f84656b?seasonId=69aedf759817b0e4666e786e",
+            "pageType": "SEASON"
+        }
+    },
+    "duration": 226.0,
+    "format": {
+        "id": "69aeb8609868b0e49f84656b",
+        "title": "Sidosa",
+        "link": {
+            "url": "/lasexta/documentales/sidosa/",
+            "href": "https://api.atresplayer.com/client/v1/page/format/69aeb8609868b0e49f84656b",
+            "pageType": "FORMAT"
+        },
+        "monoChapter": false
+    },
+    "ageRating": "PLUS_16",
+    "channel": {
+        "id": "5a6a172c7ed1a834493ebf6b",
+        "title": "laSexta",
+        "link": {
+            "url": "/lasexta/",
+            "href": "https://api.atresplayer.com/client/v1/page/channel/5a6a172c7ed1a834493ebf6b",
+            "pageType": "CHANNEL"
+        }
+    },
+    "category": {
+        "title": "Documentales",
+        "link": {
+            "url": "/documentales/",
+            "href": "https://api.atresplayer.com/client/v1/page/channel/5a6b32667ed1a834493ec03b?categoryId=5b067bf3986b28b0a27c2f42",
+            "pageType": "CATEGORY"
+        }
+    },
+    "genres": [
+        "Entrevista"
+    ],
+    "languages": [
+        "VE",
+        "SUBTITLES"
+    ],
+    "urlNextVideo": "https://api.atresplayer.com/client/v1/page/clip/next/6b15dade1cfa180007fe4edc",
+    "recommendedFormats": "https://api.atresplayer.com/client/v1/row/recommended?vb=v2&context=video_play&contextValue=6b15dade1cfa180007fe4edc&contentType=ATPFormat&channelId=5a6a172c7ed1a834493ebf6b&categoryId=5b067bf3986b28b0a27c2f42&formatId=69aeb8609868b0e49f84656b",
+    "linkEpisode": {
+        "url": "/lasexta/documentales/sidosa/sidosa/sidosa_69ef3188c5b0b0e4887a6e12/",
+        "href": "https://api.atresplayer.com/client/v1/page/episode/69ef3188c5b0b0e4887a6e12",
+        "pageType": "EPISODE"
+    },
+    "type": "SHORT"
+}

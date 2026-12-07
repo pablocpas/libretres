@@ -1,0 +1,381 @@
+{
+    "type": "HORIZONTAL_ADVENT",
+    "useHideTextRow": false,
+    "title": "Calendario de adviento ✨",
+    "href": "https://api.atresplayer.com/client/v1/row/6b0d384df058440007c2d645",
+    "itemRows": [
+        {
+            "title": " ",
+            "image": {
+                "title": "Rafaela (Sección) Críticas",
+                "alt": "Rafaela (Sección) Críticas",
+                "pathHorizontal": "https://imagenes.atresplayer.com/atp/clipping/cmsimages02/2026/01/16/F4852C4A-E092-41B0-97C6-E8D7D73EE466/",
+                "pathVertical": "https://imagenes.atresplayer.com/atp/clipping/cmsimages02/2026/01/16/D0D6BBDE-A243-4EA3-B264-098FABE9D964/",
+                "pathCharacter": null,
+                "images": {
+                    "HORIZONTAL": {
+                        "path": "https://imagenes.atresplayer.com/atp/clipping/cmsimages02/2026/01/16/F4852C4A-E092-41B0-97C6-E8D7D73EE466/"
+                    },
+                    "HORIZONTAL_CLEAN": {
+                        "path": "https://imagenes.atresplayer.com/atp/clipping/cmsimages02/2026/01/16/6F41B84D-4995-4DBF-BF31-2C9E281CFFB0/"
+                    },
+                    "HORIZONTAL_CLEAN_ALTERNATE": {
+                        "path": "https://imagenes.atresplayer.com/atp/clipping/cmsimages01/2026/02/10/D78C7655-A589-41EF-97AF-00E7A28C11D5/"
+                    },
+                    "HORIZONTAL_CLEAN_LEFT_MARGIN": {
+                        "path": "https://imagenes.atresplayer.com/atp/clipping/cmsimages02/2026/01/16/D00D7037-C67A-4F74-828A-EEBC44C3AE71/"
+                    },
+                    "VERTICAL": {
+                        "path": "https://imagenes.atresplayer.com/atp/clipping/cmsimages02/2026/01/16/D0D6BBDE-A243-4EA3-B264-098FABE9D964/"
+                    },
+                    "VERTICAL_CLEAN": {
+                        "path": "https://imagenes.atresplayer.com/atp/clipping/cmsimages02/2026/01/16/D9FB2932-0BBF-4F38-A107-07496123D15A/"
+                    }
+                }
+            },
+            "link": {
+                "url": "/series/rafaela-y-su-loco-mundo/temporada-1/capitulo-1-el-insomnio-de-chelo_67cf381370a3210007aea357/",
+                "href": "https://api.atresplayer.com/client/v1/page/episode/67cf381370a3210007aea357",
+                "pageType": "EPISODE"
+            },
+            "type": "EPISODE",
+            "tagType": "ORIGINAL",
+            "contentId": "691ef795511f480007a34cf4",
+            "logoURL": "https://imagenes.atresplayer.com/atp/clipping/cmsimages02/2025/12/02/F92E64C2-BC24-4809-A2D8-3F6476F4F630.png",
+            "open": true,
+            "numberDay": 1,
+            "isBlocked": false
+        },
+        {
+            "title": "  ",
+            "image": {
+                "title": "El internado (sección) 2023",
+                "alt": "El internado (sección) 2023",
+                "pathHorizontal": "https://imagenes.atresplayer.com/atp/clipping/cmsimages01/2023/06/26/3739E856-4BB7-4971-8CB6-7D1611CB0ADF/",
+                "pathVertical": "https://imagenes.atresplayer.com/atp/clipping/cmsimages01/2023/06/26/E7682F86-E0EB-4C04-8BA9-0062EE7EEDD1/",
+                "pathCharacter": null,
+                "images": {
+                    "HORIZONTAL": {
+                        "path": "https://imagenes.atresplayer.com/atp/clipping/cmsimages01/2023/06/26/3739E856-4BB7-4971-8CB6-7D1611CB0ADF/"
+                    },
+                    "HORIZONTAL_CLEAN": {
+                        "path": "https://imagenes.atresplayer.com/atp/clipping/cmsimages01/2023/06/26/4AA63FDE-1086-42FF-9C5E-9B69E731294E/"
+                    },
+                    "HORIZONTAL_CLEAN_LEFT_MARGIN": {
+                        "path": "https://imagenes.atresplayer.com/atp/clipping/cmsimages01/2023/06/26/A75026E2-39F0-4724-A744-F2662273D8BE/"
+                    },
+                    "SQUARE": {
+                        "path": "https://imagenes.atresplayer.com/atp/clipping/cmsimages02/2026/03/23/792DCC18-24F1-4761-A7BA-C6CD2F681763/"
+                    },
+                    "VERTICAL": {
+                        "path": "https://imagenes.atresplayer.com/atp/clipping/cmsimages01/2023/06/26/E7682F86-E0EB-4C04-8BA9-0062EE7EEDD1/"
+                    },
+                    "VERTICAL_CLEAN": {
+                        "path": "https://imagenes.atresplayer.com/atp/clipping/cmsimages01/2023/06/26/7EB57701-3A8A-4ABE-9B7C-5702AC4EC843/"
+                    }
+                }
+            },
+            "link": {
+                "url": "/antena3/series/el-internado/temporada-2/capitulo-8-captulo-polo-norte_5a93f2e77ed1a8cd801482b3/",
+                "href": "https://api.atresplayer.com/client/v1/page/episode/5a93f2e77ed1a8cd801482b3",
+                "pageType": "EPISODE"
+            },
+            "type": "EPISODE",
+            "contentId": "691ef9c68a8f0b000787a0ae",
+            "open": true,
+            "numberDay": 2,
+            "isBlocked": false
+        },
+        {
+            "title": "  ",
+            "image": {
+                "title": "Física o Química (sección) 2023",
+                "alt": null,
+                "pathHorizontal": "https://imagenes.atresplayer.com/atp/clipping/cmsimages02/2023/06/26/F9E45E16-7D6C-48D5-B033-99C6A7A639D5/",
+                "pathVertical": "https://imagenes.atresplayer.com/atp/clipping/cmsimages02/2023/06/26/E793FABC-E454-4AB5-97BB-6D6B8C04B8FF/",
+                "pathCharacter": null,
+                "images": {
+                    "HORIZONTAL": {
+                        "path": "https://imagenes.atresplayer.com/atp/clipping/cmsimages02/2023/06/26/F9E45E16-7D6C-48D5-B033-99C6A7A639D5/"
+                    },
+                    "HORIZONTAL_CLEAN": {
+                        "path": "https://imagenes.atresplayer.com/atp/clipping/cmsimages02/2023/06/26/3B25F0BE-D0E0-41FE-A8A5-28EC60A33C27/"
+                    },
+                    "HORIZONTAL_CLEAN_LEFT_MARGIN": {
+                        "path": "https://imagenes.atresplayer.com/atp/clipping/cmsimages01/2023/06/29/4DD70947-D8E3-4545-8503-1E787417A788/"
+                    },
+                    "SQUARE": {
+                        "path": "https://imagenes.atresplayer.com/atp/clipping/cmsimages02/2026/03/23/767569BD-652A-490F-A705-07B1547397AF/"
+                    },
+                    "VERTICAL": {
+                        "path": "https://imagenes.atresplayer.com/atp/clipping/cmsimages02/2023/06/26/E793FABC-E454-4AB5-97BB-6D6B8C04B8FF/"
+                    },
+                    "VERTICAL_CLEAN": {
+                        "path": "https://imagenes.atresplayer.com/atp/clipping/cmsimages02/2023/06/26/CC383073-739B-49B3-9387-5DCBC32529DE/"
+                    }
+                }
+            },
+            "link": {
+                "url": "/antena3/series/fisica-o-quimica/temporada-1/capitulo-1-captulo-cosas-que-hacer-antes-estar-muerto_5a9413e3986b285a9b0c2a2d/",
+                "href": "https://api.atresplayer.com/client/v1/page/episode/5a9413e3986b285a9b0c2a2d",
+                "pageType": "EPISODE"
+            },
+            "type": "EPISODE",
+            "contentId": "6b103cb5bc7cb0e4542635cd",
+            "open": true,
+            "numberDay": 3,
+            "isBlocked": false
+        },
+        {
+            "title": "  ",
+            "image": {
+                "title": "Érase una vez Marbella (Sección)",
+                "alt": "Érase una vez Marbella (Sección)",
+                "pathHorizontal": "https://imagenes.atresplayer.com/atp/clipping/cmsimages01/2025/05/26/C9812571-75FD-45A9-84A9-C1D3B2656355/",
+                "pathVertical": "https://imagenes.atresplayer.com/atp/clipping/cmsimages01/2025/05/26/B0F9A073-C2BE-4F7E-916E-D64B0206DAD9/",
+                "pathCharacter": null,
+                "images": {
+                    "HORIZONTAL": {
+                        "path": "https://imagenes.atresplayer.com/atp/clipping/cmsimages01/2025/05/26/C9812571-75FD-45A9-84A9-C1D3B2656355/"
+                    },
+                    "HORIZONTAL_CLEAN": {
+                        "path": "https://imagenes.atresplayer.com/atp/clipping/cmsimages01/2025/05/26/54468A90-8F83-46DC-AD3F-F35C7C1D2CCA/"
+                    },
+                    "HORIZONTAL_CLEAN_ALTERNATE": {
+                        "path": "https://imagenes.atresplayer.com/atp/clipping/cmsimages01/2025/07/21/B0907AD3-E363-4347-AAA0-441ED2C007B2/"
+                    },
+                    "HORIZONTAL_CLEAN_LEFT_MARGIN": {
+                        "path": "https://imagenes.atresplayer.com/atp/clipping/cmsimages01/2025/05/26/C9812571-75FD-45A9-84A9-C1D3B2656355/"
+                    },
+                    "VERTICAL": {
+                        "path": "https://imagenes.atresplayer.com/atp/clipping/cmsimages01/2025/05/26/B0F9A073-C2BE-4F7E-916E-D64B0206DAD9/"
+                    },
+                    "VERTICAL_CLEAN": {
+                        "path": "https://imagenes.atresplayer.com/atp/clipping/cmsimages01/2025/05/26/B0F9A073-C2BE-4F7E-916E-D64B0206DAD9/"
+                    }
+                }
+            },
+            "link": {
+                "url": "/documentales/erase-una-vez-en-marbella/temporada-1/los-ricos-tambien-lloran_67ed22f573e30a00078a9814/",
+                "href": "https://api.atresplayer.com/client/v1/page/episode/67ed22f573e30a00078a9814",
+                "pageType": "EPISODE"
+            },
+            "type": "EPISODE",
+            "tagType": "ORIGINAL",
+            "contentId": "691efaf0d3b5e40007a3dc57",
+            "open": true,
+            "numberDay": 4,
+            "isBlocked": false
+        },
+        {
+            "title": "   ",
+            "image": {
+                "title": "Mariliendre (Sección) ",
+                "alt": null,
+                "pathHorizontal": "https://imagenes.atresplayer.com/atp/clipping/cmsimages01/2025/03/29/2661793F-41D0-4C3F-AFC8-8295F321AB18/",
+                "pathVertical": "https://imagenes.atresplayer.com/atp/clipping/cmsimages01/2025/03/29/F59BDEDE-0A8A-42E3-BB7E-9D0AEBDC7717/",
+                "pathCharacter": null,
+                "images": {
+                    "HORIZONTAL": {
+                        "path": "https://imagenes.atresplayer.com/atp/clipping/cmsimages01/2025/03/29/2661793F-41D0-4C3F-AFC8-8295F321AB18/"
+                    },
+                    "HORIZONTAL_CLEAN": {
+                        "path": "https://imagenes.atresplayer.com/atp/clipping/cmsimages01/2025/03/29/C0D72936-A74D-41DD-9294-DB24868EA3B2/"
+                    },
+                    "HORIZONTAL_CLEAN_ALTERNATE": {
+                        "path": "https://imagenes.atresplayer.com/atp/clipping/cmsimages02/2025/04/15/D28CE32E-96EF-4332-BD76-70E57EFDE738/"
+                    },
+                    "HORIZONTAL_CLEAN_LEFT_MARGIN": {
+                        "path": "https://imagenes.atresplayer.com/atp/clipping/cmsimages01/2025/03/29/C54BCE23-84A5-4868-A415-648C92076C8B/"
+                    },
+                    "HORIZONTAL_HIGHLIGHTED": {
+                        "path": "https://imagenes.atresplayer.com/atp/clipping/cmsimages01/2025/05/05/FE4D77DC-3C4C-4FF3-8CB2-8F032EDA5BEE/"
+                    },
+                    "VERTICAL": {
+                        "path": "https://imagenes.atresplayer.com/atp/clipping/cmsimages01/2025/03/29/F59BDEDE-0A8A-42E3-BB7E-9D0AEBDC7717/"
+                    },
+                    "VERTICAL_CLEAN": {
+                        "path": "https://imagenes.atresplayer.com/atp/clipping/cmsimages02/2025/10/02/B1E1EFE2-4A13-46D7-968E-9843E4DEA4EE/"
+                    }
+                }
+            },
+            "link": {
+                "url": "/series/mariliendre/temporada-1/capitulo-1-y-yo-sigo-aqui_66e7e51056e6b0e46b732994/",
+                "href": "https://api.atresplayer.com/client/v1/page/episode/66e7e51056e6b0e46b732994",
+                "pageType": "EPISODE"
+            },
+            "type": "EPISODE",
+            "tagType": "ORIGINAL",
+            "contentId": "691efbe28a8f0b000787a0c2",
+            "open": true,
+            "numberDay": 5,
+            "isBlocked": false
+        },
+        {
+            "title": "   ",
+            "image": {
+                "title": "La Nena - (sección)",
+                "alt": null,
+                "pathHorizontal": "https://imagenes.atresplayer.com/atp/clipping/cmsimages02/2026/02/16/AB8CA4F9-26F8-41B9-83E4-063B7D87900B/",
+                "pathVertical": "https://imagenes.atresplayer.com/atp/clipping/cmsimages02/2026/02/16/C28D458A-7802-4242-B8D0-C8E5BC2EDFBC/",
+                "pathCharacter": null,
+                "images": {
+                    "HORIZONTAL": {
+                        "path": "https://imagenes.atresplayer.com/atp/clipping/cmsimages02/2026/02/16/AB8CA4F9-26F8-41B9-83E4-063B7D87900B/"
+                    },
+                    "HORIZONTAL_CLEAN": {
+                        "path": "https://imagenes.atresplayer.com/atp/clipping/cmsimages02/2026/02/16/055864B8-2CA0-4451-A3DE-9794EC3F49E7/"
+                    },
+                    "HORIZONTAL_CLEAN_ALTERNATE": {
+                        "path": "https://imagenes.atresplayer.com/atp/clipping/cmsimages02/2026/03/24/21FFB0FE-AB9F-44FE-A344-32B8129A4EE4/"
+                    },
+                    "HORIZONTAL_CLEAN_LEFT_MARGIN": {
+                        "path": "https://imagenes.atresplayer.com/atp/clipping/cmsimages02/2026/02/16/3B8FB493-A660-4CE0-B242-30A6667EA18E/"
+                    },
+                    "VERTICAL": {
+                        "path": "https://imagenes.atresplayer.com/atp/clipping/cmsimages02/2026/02/16/C28D458A-7802-4242-B8D0-C8E5BC2EDFBC/"
+                    },
+                    "VERTICAL_CLEAN": {
+                        "path": "https://imagenes.atresplayer.com/atp/clipping/cmsimages02/2026/02/16/9BC0B983-E668-44DA-AE22-73488289654F/"
+                    }
+                }
+            },
+            "link": {
+                "url": "/series/la-nena/temporada-1/capitulo-1-agua-y-sangre_698c7c4c1b4db0e48d02f610/",
+                "href": "https://api.atresplayer.com/client/v1/page/episode/698c7c4c1b4db0e48d02f610",
+                "pageType": "EPISODE"
+            },
+            "type": "EPISODE",
+            "tagType": "ORIGINAL",
+            "contentId": "691efc2e0572b0e488c8cac5",
+            "open": true,
+            "numberDay": 6,
+            "isBlocked": false
+        },
+        {
+            "title": "   ",
+            "image": {
+                "title": "Row mosaico - Calendario de adviento 7",
+                "alt": null,
+                "pathHorizontal": "https://imagenes.atresplayer.com/atp/clipping/cmsimages01/2026/12/04/C54F0C33-33B5-49E4-B7E4-D1468D13F03E/",
+                "pathVertical": null,
+                "pathCharacter": null,
+                "images": {
+                    "HORIZONTAL": {
+                        "path": "https://imagenes.atresplayer.com/atp/clipping/cmsimages01/2026/12/04/C54F0C33-33B5-49E4-B7E4-D1468D13F03E/"
+                    }
+                }
+            },
+            "link": {
+                "url": "/programas/drag-race-espana/temporada-6/programa-1_6ab0db3f7a6ab0e4398fadda/",
+                "href": "https://api.atresplayer.com/client/v1/page/episode/6ab0db3f7a6ab0e4398fadda",
+                "pageType": "EPISODE"
+            },
+            "type": "EPISODE",
+            "tagType": "ORIGINAL",
+            "contentId": "691efc84511f480007a34d15",
+            "open": true,
+            "numberDay": 7,
+            "isBlocked": false
+        },
+        {
+            "title": "block",
+            "image": {
+                "title": "Día 5 block",
+                "alt": null,
+                "pathHorizontal": "https://imagenes.atresplayer.com/atp/clipping/cmsimages01/2026/11/30/F6B05E76-A7F2-4954-94B2-712DEDC317C9/",
+                "pathVertical": null,
+                "pathCharacter": null,
+                "images": {
+                    "HORIZONTAL": {
+                        "path": "https://imagenes.atresplayer.com/atp/clipping/cmsimages01/2026/11/30/F6B05E76-A7F2-4954-94B2-712DEDC317C9/"
+                    }
+                }
+            },
+            "link": {
+                "url": "/coleccion/navidad_6733cb394ef6b0e49d2d96fe/",
+                "href": "https://api.atresplayer.com/client/v1/page/aggregator/6733cb394ef6b0e49d2d96fe",
+                "pageType": "EDITORIALAGGREGATOR"
+            },
+            "type": "EDITORIALAGGREGATOR",
+            "contentId": "6b0d6829e9f5b4000745d3a3",
+            "numberDay": 8,
+            "isBlocked": true
+        },
+        {
+            "title": "block",
+            "image": {
+                "title": "Día 4 block",
+                "alt": null,
+                "pathHorizontal": "https://imagenes.atresplayer.com/atp/clipping/cmsimages01/2026/11/30/645E96F9-7CC0-40F2-BE48-6352A39CD376/",
+                "pathVertical": null,
+                "pathCharacter": null,
+                "images": {
+                    "HORIZONTAL": {
+                        "path": "https://imagenes.atresplayer.com/atp/clipping/cmsimages01/2026/11/30/645E96F9-7CC0-40F2-BE48-6352A39CD376/"
+                    }
+                }
+            },
+            "link": {
+                "url": "/coleccion/navidad_6733cb394ef6b0e49d2d96fe/",
+                "href": "https://api.atresplayer.com/client/v1/page/aggregator/6733cb394ef6b0e49d2d96fe",
+                "pageType": "EDITORIALAGGREGATOR"
+            },
+            "type": "EDITORIALAGGREGATOR",
+            "contentId": "6b0d67c1ed8101000790b8a4",
+            "numberDay": 9,
+            "isBlocked": true
+        },
+        {
+            "title": "block",
+            "image": {
+                "title": "Día 3 block",
+                "alt": null,
+                "pathHorizontal": "https://imagenes.atresplayer.com/atp/clipping/cmsimages01/2026/11/30/5E64F9B1-4079-41B7-A5F7-8E2094AE0BE3/",
+                "pathVertical": null,
+                "pathCharacter": null,
+                "images": {
+                    "HORIZONTAL": {
+                        "path": "https://imagenes.atresplayer.com/atp/clipping/cmsimages01/2026/11/30/5E64F9B1-4079-41B7-A5F7-8E2094AE0BE3/"
+                    }
+                }
+            },
+            "link": {
+                "url": "/coleccion/navidad_6733cb394ef6b0e49d2d96fe/",
+                "href": "https://api.atresplayer.com/client/v1/page/aggregator/6733cb394ef6b0e49d2d96fe",
+                "pageType": "EDITORIALAGGREGATOR"
+            },
+            "type": "EDITORIALAGGREGATOR",
+            "contentId": "6b0d67460bd9b0e471c3862b",
+            "claim": "Regalo de mañana",
+            "numberDay": 10,
+            "isBlocked": true
+        }
+    ],
+    "pageInfo": {
+        "totalElements": 24,
+        "totalPages": 3,
+        "pageNumber": 0,
+        "hasNext": true,
+        "hasPrevious": false,
+        "last": false,
+        "first": true
+    },
+    "image": {
+        "title": "Row Calendario de adviento",
+        "alt": null,
+        "pathHorizontal": "https://imagenes.atresplayer.com/atp/clipping/cmsimages01/2026/12/02/1E5B8F85-A99C-45F8-B465-BBF8EE803B5F/",
+        "pathVertical": null,
+        "pathCharacter": null,
+        "images": {
+            "HORIZONTAL": {
+                "path": "https://imagenes.atresplayer.com/atp/clipping/cmsimages01/2026/12/02/1E5B8F85-A99C-45F8-B465-BBF8EE803B5F/"
+            }
+        }
+    },
+    "hideTitle": true,
+    "rowSize": "L",
+    "claim": "Cada día contenido nuevo gratuito",
+    "description": "¡En Navidad cada día es un regalo! La época más mágica del año ya esta aquí y tenemos una sorpresa diaria para celebrarla contigo",
+    "hidePretitle": true
+}

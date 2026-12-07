@@ -95,6 +95,13 @@ fun rememberPortadaScreen(
             }
         }
     }
+    // Con sesión, las categorías ofrecen también «Recomendados».
+    LaunchedEffect(session, viewModel) {
+        session?.state
+            ?.map { it is SessionState.SignedIn }
+            ?.distinctUntilChanged()
+            ?.collect(viewModel::setSignedIn)
+    }
     // Al entrar o salir de la cuenta aparecen o desaparecen filas ("Seguir viendo",
     // "Mi lista"): hay que volver a pedir la portada sin que el usuario haga nada.
     LaunchedEffect(session, viewModel) {

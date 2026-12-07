@@ -19,7 +19,7 @@ hecha; las que dicen "tests" tienen prueba automatizada.
 | Canales con logo y color | ✅ | `CHANNELS` usa `properties?key=channels`; sin logos, la tarjeta sigue |
 | Menú de categorías y canales | ✅ | En el móvil, dentro de Buscar mientras no se escribe (como el Buscador oficial); en TV, entrada Explorar. Mosaico de dos columnas: canales con su color y logo, categorías en tarjetas del tema; los últimos 7 días, en pastillas |
 | Página de una categoría o género | ✅ | Se pinta como rejilla con scroll infinito, no como un carrusel de un único elemento |
-| Orden de una categoría («Filtrar») | ✅ | Más vistos, Últimos y A-Z sobre la rejilla (`sortType` de la fila `sectionCategory`). Z-A y Recomendados no: el primero aporta poco y el segundo es personalizado y sale vacío sin sesión |
+| Orden de una categoría («Filtrar») | ✅ | Las mismas opciones que la app oficial sobre la rejilla: Más vistos, Últimos, A-Z y Z-A (`sortType` de la fila `sectionCategory`) y, con sesión, Recomendados (`hrefRecommended`, otra lista; sin sesión la API la da vacía) |
 | Portada de un canal desde Explorar | ✅ | Como el Buscador oficial (`ChannelV2Activity`): destacados, «En directo», últimos capítulos… En Directos y en las filas de canales, tocar uno sigue reproduciendo su directo |
 | Nada que abra un navegador | ✅ | Los ítems sin página interna (noticias, promociones) se filtran en el parser |
 | Subtítulos | ✅ | Apagados por defecto; se activan en ajustes (las pistas del manifiesto venían marcadas como preferentes) |
@@ -97,10 +97,14 @@ hecha; las que dicen "tests" tienen prueba automatizada.
 | Fila que pide ocultar el texto | ✅ | `hideTextRow`: la tarjeta y la diapositiva del carrusel no escriben nada |
 | "Seguir viendo" con cuenta | ✅ | Se usa el `progress` de la API; sin sesión, el historial local |
 | Pódcast | ✅ | `audio`/`podcast`: suena en segundo plano con su notificación, sin ventana flotante |
-| Vídeo vertical | ✅ | `vertical`: la ventana flotante también es vertical |
+| Vídeo vertical | ✅ | `vertical`: la ventana flotante también es vertical si se abre uno por enlace; en las listas no se ofrece (ver «Desviaciones conscientes») |
 | Ficha por pestañas | ✅ | Móvil: Capítulos · Más vídeos · Detalles, **también en cada capítulo**; fijas y pegadas bajo la barra al desplazar, sólo si hay más de una. Detalles sólo si cuenta algo más que la cabecera (ficha técnica, etiquetas o reparto). TV: las mismas secciones en un scroll |
 | Clip, extras y contenido relacionado | ✅ | Las filas de la API en "Más vídeos", cada una con su título |
-| Detalles del formato | ✅ | Canal (con logo), año de estreno, género, categoría, edad y título original |
+| Detalles del formato | ✅ | Canal (con logo), año de estreno, género, categoría, edad, descriptores de contenido (`codConduct`: «Violencia, Lenguaje»), idiomas (`languages`, en palabras: «Versión española · Subtítulos») y título original |
+| Tráiler y primeros minutos | ✅ | `linkTrailer` y `linkFirstMinutes`: pastillas bajo el botón principal en el móvil, botones junto a él en TV |
+| Capítulo completo desde un clip | ✅ | `linkEpisode`: «Ver capítulo completo» en la ficha del clip |
+| Calendario de adviento | ✅ | `HORIZONTAL_ADVENT` (la app oficial 5.32.2 aún no lo conoce): casillas apaisadas tal como vienen, sin rótulo si la fila lo pide (`hideTitle`); las cerradas (`isBlocked`), apagadas y con candado, y al tocarlas dicen qué día (`numberDay`) se abren |
+| Colecciones | ✅ | `EDITORIALAGGREGATOR` se abre como página, también desde un enlace web a `/coleccion/` |
 | Etiquetas navegables | ✅ | Categorías (`GENRE`) y colecciones (`KEYWORD`) como `AssistChip`: **todas** llevan a su listado |
 | Aviso de cuenta | ✅ | "Necesita una cuenta de atresplayer. Puedes iniciar sesión en Ajustes": dice qué hacer, no que no se pueda |
 | Espaciado | ✅ | Retícula de 4dp y margen de 16dp, con test que revisa las fuentes |
@@ -137,6 +141,12 @@ hecha; las que dicen "tests" tienen prueba automatizada.
   fuentes protegidas se descartan y se explica al usuario.
 - **Sin telemetría.** Conviva, Comscore, Freewheel, Youbora y compañía se
   ignoran: no aportan nada a un cliente sin cuentas ni ingresos.
+- **Sin shorts ni contenido en vertical.** Las filas `SHORTS`, los ítems con
+  `isShort` o `vertical` (microseries e historias para el móvil) y la categoría
+  «Vertical» se descartan: son formatos de redes sociales, no televisión. Las
+  filas mixtas conservan su contenido normal; una que se queda vacía desaparece.
+- **Sin recomendaciones en las fichas.** `recommendedFormats` devuelve la lista
+  vacía sin sesión.
 - **Miniaturas al arrastrar.** atresplayer publica un sprite sin geometría de
   tramos, así que no se pueden recortar las miniaturas como hace RTVE Play. Por
   eso LibreTres no las muestra y OpenRTVE sí.

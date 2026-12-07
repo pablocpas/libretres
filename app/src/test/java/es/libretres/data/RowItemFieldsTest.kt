@@ -48,7 +48,11 @@ class RowItemFieldsTest {
         assertTrue(item("audio" to "true").isAudio)
         assertTrue(item("podcast" to "true", "videoPodcast" to "false").isAudio)
         assertFalse("un videopodcast no es solo audio", item("podcast" to "true", "videoPodcast" to "true").isAudio)
-        assertTrue(item("vertical" to "true").isVertical)
+        // En las filas, lo vertical se descarta (ver UnrepresentedFieldsTest); la ficha
+        // de un enlace directo sigue sabiendo que lo es, para el reproductor.
+        val page = """{"id":"9","title":"x","pageType":"EPISODE","vertical":true,""" +
+            """"self":{"href":"https://api.atresplayer.com/client/v1/page/episode/9"}}"""
+        assertTrue(parser.parsePageDetail(page).item.isVertical)
     }
 
     @Test

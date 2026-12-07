@@ -147,14 +147,26 @@ internal fun ProgramContent(
                 claim = detail?.claim,
                 synopsis = detail?.description?.let(::AnnotatedString),
                 progress = (suggestion as? PlaySuggestion.Continue)?.entry?.progress,
-                actions = when {
-                    suggestion != null -> {
-                        { PrimaryPlayButton(suggestion, onPlay, favorite) }
+                actions = run {
+                    val links = formatLinks(detail) { onPlay(it, false) }
+                    when {
+                        suggestion != null -> {
+                            {
+                                PrimaryPlayButton(suggestion, onPlay, favorite)
+                                FichaLinks(links)
+                            }
+                        }
+                        favorite != null -> {
+                            {
+                                FavoriteButton(favorite)
+                                FichaLinks(links)
+                            }
+                        }
+                        links.isNotEmpty() -> {
+                            { FichaLinks(links) }
+                        }
+                        else -> null
                     }
-                    favorite != null -> {
-                        { FavoriteButton(favorite) }
-                    }
-                    else -> null
                 },
             )
         },

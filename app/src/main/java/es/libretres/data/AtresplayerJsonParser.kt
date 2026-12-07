@@ -46,6 +46,16 @@ data class PageDetail(
     val previousHref: String?,
     /** Categorías y géneros con enlace: las etiquetas clicables de la ficha. */
     val tags: List<ExploreEntry> = emptyList(),
+    /** Tráiler del formato o del capítulo (`linkTrailer`). */
+    val trailer: CatalogItem? = null,
+    /** Avance gratuito de un formato de pago (`linkFirstMinutes`). */
+    val firstMinutes: CatalogItem? = null,
+    /** En un clip, el capítulo del que sale (`linkEpisode`). */
+    val fullEpisode: CatalogItem? = null,
+    /** Versiones disponibles (`languages`). */
+    val languages: List<String> = emptyList(),
+    /** Descriptores de contenido (`codConduct`). */
+    val contentWarnings: List<String> = emptyList(),
 )
 
 /** Respuesta de los endpoints de reproducción: manifiestos en claro y datos de la emisión. */
@@ -104,6 +114,7 @@ class AtresplayerJsonParser(
             subtitle = row.str("subtitle") ?: row.str("description"),
             sortable = row.bool("sectionCategory") == true,
             defaultSort = SortOrder.fromQuery(row.str("defaultSortType")),
+            recommendedUrl = row.str("hrefRecommended")?.takeIf { it.isNotBlank() },
         )
     }
 
@@ -121,7 +132,8 @@ class AtresplayerJsonParser(
         "CHANNELS" -> RowLayout.CHANNEL
         "TAGS", "CATEGORY", "GENRE", "KEYWORD" -> RowLayout.CATEGORY
         "SQUARE", "FACES", "VERTICAL_SECTION", "HORIZONTAL_SECTION" -> RowLayout.SQUARE
-        "MESSAGE", "ADV", "LOADING" -> RowLayout.NONE
+        // `SHORTS`: vídeos cortos en vertical, al estilo de las redes. No se ofrecen.
+        "MESSAGE", "ADV", "LOADING", "SHORTS" -> RowLayout.NONE
         "LIVE", "LIVE_CHANNEL", "PROGRAMMING", "U7D", "CONTINUEWATCHING", "WATCHING",
         "EPISODE", "VIDEO", "NEWS", "RECORDING", "RECORDED", "DOWNLOAD",
         "EPISODES_AND_CLIPS", "EPISODES_AND_CLIPS_AND_IMAGE", "EPISODES_AND_CLIPS_HEADER",
@@ -129,6 +141,8 @@ class AtresplayerJsonParser(
         "HORIZONTAL_MIXED", "HORIZONTAL_INFO",
         // Un estreno destacado se enseña apaisado; el vertical tiene su propio tipo.
         "PREMIERE", "NEW_PREMIERE",
+        // Calendario de adviento: casillas apaisadas; las cerradas, con candado.
+        "HORIZONTAL_ADVENT",
         -> RowLayout.LANDSCAPE
         // Pósters: se enumeran aunque coincidan con el valor por defecto, para que
         // `KNOWN_TYPES` pueda comprobarse y un tipo nuevo salte en un test en vez de
@@ -136,7 +150,7 @@ class AtresplayerJsonParser(
         "VERTICAL_FORMAT", "VERTICAL_FORMAT_EDITORIALAGGREGATOR", "VERTICAL_MIXED", "VERTICALS",
         "VERTICAL_U7D", "VERTICAL_PREMIERE", "VERTICAL_IMAGE", "VERTICAL_INFO", "VERTICAL_VIDEO",
         "FORMAT", "SEASON", "EDITORIALAGGREGATOR", "EDITORIALAGGREGATOR_VERTICAL",
-        "SHORTS", "RECORDING", "RECORDED", "DOWNLOAD",
+        "RECORDING", "RECORDED", "DOWNLOAD",
         -> RowLayout.POSTER
         else -> RowLayout.POSTER
     }
@@ -180,6 +194,10 @@ class AtresplayerJsonParser(
         // "Capítulos destacados", porque esa fila dice `useHideTextRow: false`.
         val hideTextInRow = root.bool("useHideTextRow") == true
         return root.arr("itemRows").orEmpty()
+        // Fuera los formatos de móvil en vertical: shorts (`isShort`) y microseries
+        // e historias en vertical (`vertical`). Una fila que se queda sin nada
+        // desaparece; las mixtas conservan su contenido normal.
+        .filterNot { element -> (element as? JsonObject)?.isVerticalSnack() == true }
         .mapNotNull { element -> (element as? JsonObject)?.let(::item) }
         .map { if (hideTextInRow) it.copy(hideText = it.hideTextRow) else it }
         .filter { it.pageHref != null || it.playerHref != null }
@@ -242,8 +260,31 @@ class AtresplayerJsonParser(
             startOverHref = root.str("urlVideoStartOver"),
             nextHref = root.str("urlNextVideo"),
             previousHref = root.str("urlPreviousVideo"),
+            trailer = linkedItem(root.obj("linkTrailer")),
+            firstMinutes = linkedItem(root.obj("linkFirstMinutes")),
+            fullEpisode = linkedItem(root.obj("linkEpisode"))
+                // Un capítulo puede apuntarse a sí mismo: no es «otro» capítulo.
+                ?.takeIf { it.resourceId != base.resourceId },
+            languages = strings(root.arr("languages")),
+            contentWarnings = strings(root.arr("codConduct")),
         )
     }
+
+    /** Un `{url, href, pageType}` suelto de la ficha como ítem que se puede abrir o reproducir. */
+    private fun linkedItem(link: JsonObject?, title: String = ""): CatalogItem? {
+        val href = link?.str("href")?.takeIf { it.isNotBlank() } ?: return null
+        val id = lastSegment(href)?.takeIf { it.isNotBlank() } ?: return null
+        return CatalogItem(
+            id = id,
+            title = title,
+            kind = ContentKind.fromPageType(link.str("pageType").orEmpty()),
+            pageHref = href,
+            webPath = link.str("url"),
+        )
+    }
+
+    private fun strings(array: List<JsonElement>?): List<String> = array.orEmpty()
+        .mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf { text -> text.isNotEmpty() } }
 
     /**
      * Temporadas de un formato. El `seasonId` que filtra los episodios va en la
@@ -298,6 +339,8 @@ class AtresplayerJsonParser(
         .mapNotNull { element ->
             val category = element as? JsonObject ?: return@mapNotNull null
             val link = category.obj("link") ?: return@mapNotNull null
+            // «Vertical» es todo contenido en vertical para el móvil: no se ofrece.
+            if (category.str("title")?.trim().equals("Vertical", ignoreCase = true)) return@mapNotNull null
             ExploreEntry(
                 id = compositeId(link.str("href")),
                 title = category.str("title").orEmpty(),
@@ -383,6 +426,7 @@ class AtresplayerJsonParser(
             "IMAGE", "IMAGE_CLEAR", "VERTICAL_IMAGE", "VERTICAL_INFO", "TOP_10",
             "PROMOTION", "OFFERS", "CHANNELS", "TAGS", "CATEGORY", "GENRE", "KEYWORD",
             "SQUARE", "FACES", "VERTICAL_SECTION", "HORIZONTAL_SECTION", "MESSAGE", "ADV", "LOADING",
+            "HORIZONTAL_ADVENT",
             "LIVE", "LIVE_CHANNEL", "PROGRAMMING", "U7D", "CONTINUEWATCHING", "WATCHING",
             "EPISODE", "VIDEO", "NEWS", "RECORDING", "RECORDED", "DOWNLOAD",
             "EPISODES_AND_CLIPS", "EPISODES_AND_CLIPS_AND_IMAGE", "EPISODES_AND_CLIPS_HEADER",
@@ -428,6 +472,9 @@ class AtresplayerJsonParser(
         return cleaned.ifBlank { title }
     }
 
+    /** Shorts y contenido en vertical para el móvil (`isShort`, `vertical`). */
+    private fun JsonObject.isVerticalSnack(): Boolean = bool("isShort") == true || bool("vertical") == true
+
     private fun item(o: JsonObject): CatalogItem {
         val link = o.obj("link")
         val linkFormat = o.obj("linkFormat")
@@ -442,7 +489,8 @@ class AtresplayerJsonParser(
             id = o.str("contentId") ?: o.str("id").orEmpty(),
             // El recurso lo dice el `href`, no el `contentId`.
             resourceId = lastSegment(pageHref).orEmpty(),
-            title = cleanTitle(o.str("title").orEmpty(), kind),
+            // `block` no es un título: es la marca de una casilla de calendario cerrada.
+            title = if (o.bool("isBlocked") == true) "" else cleanTitle(o.str("title").orEmpty(), kind),
             subtitle = o.str("subTitle"),
             description = o.str("description"),
             kind = kind,
@@ -491,6 +539,8 @@ class AtresplayerJsonParser(
             hideTextRow = o.bool("hideTextRow") == true,
             sticker = o.str("stickerU7D"),
             aggregatorType = o.str("aggregatorType"),
+            calendarDay = o.int("numberDay"),
+            locked = o.bool("isBlocked") == true,
             live = if (start != null || end != null || o.bool("geoblocked") != null) {
                 LiveInfo(
                     startsAtMillis = start,

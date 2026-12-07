@@ -1,0 +1,254 @@
+{
+    "id": "6655f23dca89b0e4626a81bb",
+    "title": "Física o química. La Nueva Generación",
+    "seoTitle": "Física o química. La Nueva Generación",
+    "description": "Comienza un nuevo curso y los alumnos se dividen según el bachillerato que han elegido. Iria teme que esto afecte a su relación con Dani y también a la amistad del grupo que forjaron tras la muerte de Silvia.\nEsta separación, sin embargo, no será el único reto al que van a enfrentarse. Koldo y Jon tendrán que aprender a funcionar con Asia al otro lado del charco, becada en un instituto americano. Igual que Carlota deberá rehacer su vida lejos de Pelayo, que se ha marchado del colegio y del que nadie sabe nada. Marina y Lele y Jeremy y Bárbara parecen las parejas más estables, pero también tienen sus propios secretos que pondrán a prueba su relación.\nAunque para pruebas la de Brianda lidiando con Jacobo, el nuevo director del Zurbarán, y Marta y Estaban, cuyo noviazgo dará un giro inesperado.\n¡Es Física o Química!\n",
+    "seoDescription": "La adolescencia es la época de las primeras veces: las primeras borracheras, las primeras fiestas petting, el primer te quiero… Y el primer duelo.El nuevo curso del Zurbarán arranca marcado por la pérdida de una alumna, lo que lleva a la cooperativa de padres que ahora dirige el centro a tomar una decisión: crear un grupo de apoyo para los estudiantes.Así, ocho adolescentes muy diferentes acaban compartiendo un espacio en el que chocarán de lleno, pero donde también terminarán conociéndose a sí mismos y compartiendo sus ganas de vivir. Y de enamorarse.",
+    "rows": [
+        {
+            "type": "EPISODE",
+            "useHideTextRow": false,
+            "title": "Capítulos",
+            "href": "https://api.atresplayer.com/client/v1/row/search?entityType=ATPEpisode&formatId=6655f23dca89b0e4626a81bb&progress=true&hidePretitle=true",
+            "rowSize": "M",
+            "hidePretitle": true
+        },
+        {
+            "type": "VERTICAL_SECTION",
+            "useHideTextRow": false,
+            "title": "Secciones",
+            "href": "https://api.atresplayer.com/client/v1/row/search?entityType=ATPSection&formatId=6655f23dca89b0e4626a81bb&rowType=VERTICAL_SECTION&defaultSortType=THE_LAST",
+            "defaultSortType": "THE_LAST",
+            "rowSize": "M"
+        },
+        {
+            "type": "VIDEO",
+            "useHideTextRow": false,
+            "title": "Clips",
+            "href": "https://api.atresplayer.com/client/v1/row/search?entityType=ATPVideo&hidePretitle=true&sortType=THE_LAST&formatId=6655f23dca89b0e4626a81bb",
+            "rowSize": "M",
+            "hidePretitle": true
+        },
+        {
+            "type": "SHORTS",
+            "useHideTextRow": false,
+            "title": "Shorts",
+            "href": "https://api.atresplayer.com/client/v1/row/search?entityType=ATPShort&sortType=THE_LAST&formatId=6655f23dca89b0e4626a81bb&hidePretitle=true&rowType=SHORTS",
+            "rowSize": "M",
+            "hidePretitle": true
+        },
+        {
+            "type": "EPISODE",
+            "useHideTextRow": false,
+            "title": "Contenido Relacionado",
+            "href": "https://api.atresplayer.com/client/v1/row/recommended?context=formato&contextValue=6655f23dca89b0e4626a81bb&contentType=ATPEpisode&channelId=5a6b32667ed1a834493ec03b&categoryId=5a6a1b22986b281d18a512b8&formatId=6655f23dca89b0e4626a81bb",
+            "recommended": true
+        },
+        {
+            "type": "VERTICAL_FORMAT",
+            "useHideTextRow": true,
+            "title": "Te puede interesar",
+            "href": "https://api.atresplayer.com/client/v1/row/recommended?context=formato&contextValue=6655f23dca89b0e4626a81bb&contentType=ATPFormat&channelId=5a6b32667ed1a834493ec03b&categoryId=5a6a1b22986b281d18a512b8&formatId=6655f23dca89b0e4626a81bb",
+            "recommended": true,
+            "rowSize": "M"
+        },
+        {
+            "type": "FACES",
+            "useHideTextRow": false,
+            "title": "Caras",
+            "href": "https://api.atresplayer.com/client/v1/row/search?formatId=6655f23dca89b0e4626a81bb&entityType=ATPCharacter",
+            "rowSize": "M"
+        },
+        {
+            "type": "NEWS",
+            "useHideTextRow": false,
+            "title": "Actualidad",
+            "href": "https://api.atresplayer.com/client/v1/row/search?formatId=6655f23dca89b0e4626a81bb&entityType=ATPNews",
+            "rowSize": "M"
+        }
+    ],
+    "image": {
+        "title": "FoQ. La Nueva Generación (Sección) T2",
+        "alt": "FoQ. La Nueva Generación (Sección) T2",
+        "pathHorizontal": "https://imagenes.atresplayer.com/atp/clipping/cmsimages01/2026/10/15/80AF141F-807E-4E11-AC20-541D58CD1362/",
+        "pathVertical": "https://imagenes.atresplayer.com/atp/clipping/cmsimages02/2026/10/21/7CC6CA08-A93D-43B8-8370-CACE3B725665/",
+        "pathCharacter": null,
+        "images": {
+            "HORIZONTAL": {
+                "path": "https://imagenes.atresplayer.com/atp/clipping/cmsimages01/2026/10/15/80AF141F-807E-4E11-AC20-541D58CD1362/"
+            },
+            "HORIZONTAL_CLEAN": {
+                "path": "https://imagenes.atresplayer.com/atp/clipping/cmsimages01/2026/10/15/1AC22694-82E3-4042-A0B6-539462C9F12B/"
+            },
+            "HORIZONTAL_CLEAN_ALTERNATE": {
+                "path": "https://imagenes.atresplayer.com/atp/clipping/cmsimages02/2026/11/10/64CDDB5F-BDAD-4175-B6B7-96F46B36867B/"
+            },
+            "HORIZONTAL_CLEAN_LEFT_MARGIN": {
+                "path": "https://imagenes.atresplayer.com/atp/clipping/cmsimages01/2026/10/15/BBD0B485-0E7E-4AEC-92C3-5BD082E32197/"
+            },
+            "VERTICAL": {
+                "path": "https://imagenes.atresplayer.com/atp/clipping/cmsimages02/2026/10/21/7CC6CA08-A93D-43B8-8370-CACE3B725665/"
+            },
+            "VERTICAL_CLEAN": {
+                "path": "https://imagenes.atresplayer.com/atp/clipping/cmsimages01/2026/10/15/39080530-D282-4D74-BC5A-4BF395DC57D3/"
+            }
+        }
+    },
+    "pageType": "FORMAT",
+    "rrss": {
+        "url": "/series/fisica-o-quimica-la-nueva-generacion/",
+        "title": "Física o química. La Nueva Generación",
+        "twitter": {
+            "quote": "Física o química. La Nueva Generación"
+        },
+        "facebook": {
+            "quote": "Física o química. La Nueva Generación"
+        },
+        "whatsapp": {
+            "quote": "Física o química. La Nueva Generación",
+            "separator": " - "
+        }
+    },
+    "mainChannel": "5a6b32667ed1a834493ec03b",
+    "self": {
+        "url": "/series/fisica-o-quimica-la-nueva-generacion/",
+        "href": "https://api.atresplayer.com/client/v1/page/format/6655f23dca89b0e4626a81bb"
+    },
+    "advGoogle": {
+        "adUnit": "/series/fisica-o-quimica-la-nueva-generacion",
+        "keyValues": {
+            "canal": "atresplayer",
+            "ageRating": "PLUS_16",
+            "categories_contextual_IAB": "Movies",
+            "cat": "334,333",
+            "brand_safety": "safe"
+        },
+        "url": "/series/fisica-o-quimica-la-nueva-generacion/"
+    },
+    "publicationDate": 1730218477251,
+    "lastModifiedDate": 1796535866064,
+    "officialSite": "https://premium.atresplayer.com/foq-nueva-generacion/",
+    "maxQuality": "4K",
+    "tagType": "ORIGINAL",
+    "tags": [
+        {
+            "title": "Juvenil",
+            "link": {
+                "url": "/genero/juvenil_5a7ad9a0986b2861ee724208/",
+                "href": "https://api.atresplayer.com/client/v1/page/genre/5a7ad9a0986b2861ee724208",
+                "pageType": "GENRE"
+            }
+        },
+        {
+            "title": "Drama",
+            "link": {
+                "url": "/genero/drama_5a7ad68b986b2861ee7241fa/",
+                "href": "https://api.atresplayer.com/client/v1/page/genre/5a7ad68b986b2861ee7241fa",
+                "pageType": "GENRE"
+            }
+        },
+        {
+            "title": "Todos a una",
+            "link": {
+                "url": "/coleccion/todos-a-una_5edcdb197ed1a860778aa451/",
+                "href": "https://api.atresplayer.com/client/v1/page/keyword/5edcdb197ed1a860778aa451",
+                "pageType": "KEYWORD"
+            }
+        },
+        {
+            "title": "A clase",
+            "link": {
+                "url": "/coleccion/a-clase_5edcdafb7ed1a860778aa450/",
+                "href": "https://api.atresplayer.com/client/v1/page/keyword/5edcdafb7ed1a860778aa450",
+                "pageType": "KEYWORD"
+            }
+        },
+        {
+            "title": "Desenfreno total",
+            "link": {
+                "url": "/coleccion/desenfreno-total_63567bada729b0e4398efb2a/",
+                "href": "https://api.atresplayer.com/client/v1/page/keyword/63567bada729b0e4398efb2a",
+                "pageType": "KEYWORD"
+            }
+        },
+        {
+            "title": "Mucho orgullo",
+            "link": {
+                "url": "/coleccion/mucho-orgullo_5ebab3ba7ed1a8354e41ffbd/",
+                "href": "https://api.atresplayer.com/client/v1/page/keyword/5ebab3ba7ed1a8354e41ffbd",
+                "pageType": "KEYWORD"
+            }
+        },
+        {
+            "title": "A flor de piel",
+            "link": {
+                "url": "/coleccion/a-flor-de-piel_5ee093fe7ed1a899dc3e8df0/",
+                "href": "https://api.atresplayer.com/client/v1/page/keyword/5ee093fe7ed1a899dc3e8df0",
+                "pageType": "KEYWORD"
+            }
+        }
+    ],
+    "metricType": "detalle:formato",
+    "shortDescription": "Nuevo curso, nuevas separaciones, amores a distancia y secretos. La amistad del grupo y sus relaciones afrontarán retos, cambios y giros inesperados. ¡Vuelve Física o Química!     ",
+    "categoryLink": {
+        "title": "Series",
+        "link": {
+            "url": "/series/",
+            "href": "https://api.atresplayer.com/client/v1/page/channel/5a6b32667ed1a834493ec03b?categoryId=5a6a1b22986b281d18a512b8",
+            "pageType": "CATEGORY"
+        }
+    },
+    "genreLink": {
+        "title": "Juvenil",
+        "link": {
+            "url": "/genero/juvenil_5a7ad9a0986b2861ee724208/",
+            "href": "https://api.atresplayer.com/client/v1/page/genre/5a7ad9a0986b2861ee724208",
+            "pageType": "GENRE"
+        }
+    },
+    "logoURL": "https://imagenes.atresplayer.com/atp/clipping/cmsimages01/2024/10/28/91298510-8077-45E0-9981-D8C4AC19301E.png",
+    "seasons": [
+        {
+            "title": "Temporada 2",
+            "link": {
+                "url": "/series/fisica-o-quimica-la-nueva-generacion/temporada-2/",
+                "href": "https://api.atresplayer.com/client/v1/page/format/6655f23dca89b0e4626a81bb?seasonId=6ad88f185087b0e418edb8a9",
+                "pageType": "SEASON"
+            }
+        },
+        {
+            "title": "Temporada 1",
+            "link": {
+                "url": "/series/fisica-o-quimica-la-nueva-generacion/temporada-1/",
+                "href": "https://api.atresplayer.com/client/v1/page/format/6655f23dca89b0e4626a81bb?seasonId=66ed40a156e6b0e47a812994",
+                "pageType": "SEASON"
+            }
+        }
+    ],
+    "format": {
+        "id": "6655f23dca89b0e4626a81bb",
+        "title": "Física o química. La Nueva Generación",
+        "link": {
+            "url": "/series/fisica-o-quimica-la-nueva-generacion/",
+            "href": "https://api.atresplayer.com/client/v1/page/format/6655f23dca89b0e4626a81bb",
+            "pageType": "FORMAT"
+        },
+        "monoChapter": false
+    },
+    "ageRating": "PLUS_16",
+    "languages": [
+        "VE",
+        "SUBTITLES"
+    ],
+    "inverseOrder": false,
+    "continueWatching": "https://api.atresplayer.com/client/v1/inProgressFormat/6655f23dca89b0e4626a81bb",
+    "category": "Series",
+    "genre": "Juvenil",
+    "productionYear": "2025",
+    "linkTrailer": {
+        "url": "/series/fisica-o-quimica-la-nueva-generacion/clips/trailer-de-foq-la-nueva-generacion_6788f92964b6390007ca535a/",
+        "href": "https://api.atresplayer.com/client/v1/page/video/6788f92964b6390007ca535a",
+        "pageType": "VIDEO"
+    },
+    "claim": "Primer capítulo nueva temporada ya disponible"
+}

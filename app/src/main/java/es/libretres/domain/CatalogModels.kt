@@ -173,7 +173,10 @@ enum class ContentKind {
             "VIDEO", "CLIP" -> VIDEO
             "LIVE", "LIVE_CHANNEL" -> LIVE
             "CHANNEL" -> CHANNEL
-            "CATEGORY" -> CATEGORY
+            // Colecciones («Navidad», «Alma») y la página de clips (`linkClips`): páginas
+            // con filas, como una categoría. Sin esto, un enlace web a /coleccion/ no se resolvía
+            // y una casilla que lleva a una colección no sabía adónde ir.
+            "CATEGORY", "EDITORIALAGGREGATOR", "AGGREGATOR", "CLIPS" -> CATEGORY
             "GENRE", "KEYWORD" -> GENRE
             "NEWS" -> NEWS
             "FACE" -> FACE
@@ -328,6 +331,10 @@ data class CatalogItem(
     val sticker: String? = null,
     /** Presentación que la propia API declara para una colección (`ROW`, `GRID`). */
     val aggregatorType: String? = null,
+    /** Día de un calendario de adviento (`numberDay`), si la tarjeta es una de sus casillas. */
+    val calendarDay: Int? = null,
+    /** Casilla de calendario aún cerrada (`isBlocked`): se ve, pero no se abre. */
+    val locked: Boolean = false,
     val live: LiveInfo? = null,
 ) {
     /** Nombre del programa sin el episodio, cuando la API los separa. */
@@ -465,14 +472,17 @@ data class HomeFeed(
 )
 
 /**
- * Órdenes de una categoría, con el valor de `sortType` que entiende la API. La app
- * oficial ofrece también Z-A (poco útil) y Recomendados (personalizado: vacío sin
- * sesión), que aquí no se ofrecen.
+ * Órdenes de una categoría, los mismos que el botón «Filtrar» de la app oficial,
+ * con el valor de `sortType` que entiende la API. Recomendados no es un orden sino
+ * otra lista (`hrefRecommended`), personalizada: sólo se ofrece con sesión.
  */
 enum class SortOrder(val query: String) {
+    /** Lista propia (`hrefRecommended`), no un `sortType`; personalizada, pide sesión. */
+    RECOMMENDED("RECOMMENDED"),
     POPULAR("THE_MOST"),
     LATEST("THE_LAST"),
     AZ("AZ"),
+    ZA("ZA"),
     ;
 
     companion object {
@@ -498,9 +508,12 @@ data class HomeRow(
     val sortable: Boolean = false,
     /** Orden con el que la publica la API (`defaultSortType`), si lo dice. */
     val defaultSort: SortOrder? = null,
+    /** Lista «Recomendados» de la categoría (`hrefRecommended`); vacía sin sesión. */
+    val recommendedUrl: String? = null,
 ) {
     /** La misma fila en otro orden; `null` si no se puede ordenar. */
     fun sortedUrl(order: SortOrder): String? {
+        if (order == SortOrder.RECOMMENDED) return recommendedUrl?.takeIf { sortable }
         val url = contentUrl?.takeIf { sortable } ?: return null
         return if (Regex("[?&]sortType=").containsMatchIn(url)) {
             url.replace(Regex("sortType=[^&]*"), "sortType=${order.query}")
@@ -536,7 +549,7 @@ data class HomeRow(
             "VERTICAL_FORMAT", "VERTICAL_FORMAT_EDITORIALAGGREGATOR", "VERTICAL_SECTION", "HORIZONTAL_SECTION",
             "PREMIERE", "NEW_PREMIERE", "VERTICAL_PREMIERE", "EDITORIALAGGREGATOR",
             "EDITORIALAGGREGATOR_VERTICAL", "EPISODES_AND_CLIPS", "EPISODES_AND_CLIPS_AND_IMAGE",
-            "EPISODES_AND_CLIPS_FORMAT", "RECORDING", "RECORDED", "SHORTS", "VERTICAL_VIDEO",
+            "EPISODES_AND_CLIPS_FORMAT", "RECORDING", "RECORDED", "VERTICAL_VIDEO",
             "HORIZONTAL_MIXED", "HORIZONTAL_INFO", "VERTICAL_INFO",
         )
     }
@@ -617,6 +630,14 @@ data class FormatDetail(
      * clicables de la pestaña de detalles.
      */
     val tags: List<ExploreEntry> = emptyList(),
+    /** Tráiler (`linkTrailer`): la app oficial lo ofrece como botón en la cabecera. */
+    val trailer: CatalogItem? = null,
+    /** Primeros minutos (`linkFirstMinutes`): un avance gratuito de un formato de pago. */
+    val firstMinutes: CatalogItem? = null,
+    /** Versiones disponibles (`languages`): `VE`, `VO`, `SUBTITLES`… */
+    val languages: List<String> = emptyList(),
+    /** Descriptores de contenido junto a la edad (`codConduct`): «Violencia», «Lenguaje»… */
+    val contentWarnings: List<String> = emptyList(),
 ) {
     val imageUrl: String? get() = imageUrl(ImageCrop.HORIZONTAL, ImageSizes.HERO)
     val posterUrl: String? get() = imageUrl(ImageCrop.VERTICAL, ImageSizes.POSTER_LARGE)

@@ -1,5 +1,7 @@
 package es.libretres.ui.mobile
 
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.foundation.background
@@ -201,11 +203,15 @@ internal fun ContentCard(
             if (item.requiresSubscription) PremiumBadge(Modifier.align(Alignment.TopEnd))
             rank?.let { RankBadge(it, Modifier.align(Alignment.BottomStart)) }
             bar?.let { ProgressStrip(it, Modifier.align(Alignment.BottomCenter)) }
+            if (item.locked) LockedVeil()
         }
         // `hideTextRow`: la API pide no escribir nada, la imagen ya lleva el rótulo.
         if (item.hideText) return@Column
         // La pegatina de los últimos 7 días ("Emitido en TV") es más útil que el subtítulo.
-        CardCaption(item.title, item.sticker ?: item.subtitle ?: item.metaLine(context))
+        val second = item.sticker ?: item.subtitle ?: item.metaLine(context)
+        // Sin nada que escribir (una casilla de calendario), no se deja un hueco.
+        if (item.title.isBlank() && second == null) return@Column
+        CardCaption(item.title, second)
     }
 }
 
@@ -924,3 +930,17 @@ internal fun CastGrid(items: List<CatalogItem>, onOpen: (CatalogItem) -> Unit) {
         items.forEach { person -> CastMember(person, onOpen) }
     }
 }
+
+/** Casilla de calendario aún cerrada: la imagen, apagada y con un candado encima. */
+@Composable
+private fun BoxScope.LockedVeil() {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .matchParentSize()
+            .background(Color.Black.copy(alpha = 0.55f)),
+    ) {
+        Icon(Icons.Filled.Lock, contentDescription = stringResource(R.string.calendar_locked_generic), tint = Color.White)
+    }
+}
+

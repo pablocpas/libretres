@@ -133,6 +133,20 @@ class ProgramScreenLayoutTest {
     }
 
     @Test
+    fun `el trailer y los primeros minutos van bajo el boton principal`() {
+        val clip = sampleItem(id = "t1", title = "", kind = ContentKind.VIDEO, formatId = null)
+        show(
+            "trailer",
+            fromCard.copy(trailer = clip, firstMinutes = clip.copy(id = "m1")),
+            suggestion = PlaySuggestion.Play(episodes.first()),
+        )
+        val play = rule.onNodeWithText("Reproducir · Episodio 1 de la serie").getUnclippedBoundsInRoot()
+        val trailer = rule.onNodeWithText("Tráiler").getUnclippedBoundsInRoot()
+        rule.onNodeWithText("Primeros minutos").assertIsDisplayed()
+        assertTrue("las pastillas van debajo del botón", trailer.top >= play.bottom)
+    }
+
+    @Test
     fun `una serie normal se ve entera`() {
         show("serie", fromCard, suggestion = PlaySuggestion.Play(episodes.first()))
         rule.onNodeWithText("Episodio 1 de la serie").assertIsDisplayed()

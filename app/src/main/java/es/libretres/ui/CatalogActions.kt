@@ -1,5 +1,6 @@
 package es.libretres.ui
 
+import es.libretres.R
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -96,6 +97,17 @@ class CatalogActions(
     val openItem: (CatalogItem) -> Unit = { item -> open(item) }
 
     fun open(item: CatalogItem) {
+        // Casilla de calendario cerrada: se dice cuándo se abre en vez de llevar a
+        // la colección genérica a la que apunta.
+        if (item.locked) {
+            navigation.show(
+                UiMessage.Text(
+                    item.calendarDay?.let { context.getString(R.string.calendar_locked, it) }
+                        ?: context.getString(R.string.calendar_locked_generic),
+                ),
+            )
+            return
+        }
         when (item.kind) {
             ContentKind.LIVE -> play(item)
             ContentKind.CHANNEL -> openLive(item.id, item.title)

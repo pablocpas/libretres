@@ -52,11 +52,13 @@ class CategorySortTest {
     @Test
     fun `la api marca la fila de categoria y su orden`() {
         val raw = """{"title":"atresplayer Series","rows":[{"type":"FORMAT","title":"Series",""" +
-            """"sectionCategory":true,"defaultSortType":"THE_MOST","href":"$rowUrl"},""" +
+            """"sectionCategory":true,"defaultSortType":"THE_MOST","href":"$rowUrl",""" +
+            """"hrefRecommended":"https://api.atresplayer.com/client/v1/row/recommended?c=1"},""" +
             """{"type":"FORMAT","title":"Otra","href":"https://api.atresplayer.com/client/v1/row/x"}]}"""
         val (category, other) = AtresplayerJsonParser().parseFeed(raw).rows
         assertTrue(category.sortable)
         assertEquals(SortOrder.POPULAR, category.defaultSort)
+        assertEquals("https://api.atresplayer.com/client/v1/row/recommended?c=1", category.sortedUrl(SortOrder.RECOMMENDED))
         assertEquals(false, other.sortable)
         assertNull("una fila normal no se reordena", other.sortedUrl(SortOrder.AZ))
     }
@@ -74,7 +76,11 @@ class CategorySortTest {
     fun `cambiar el orden recarga la rejilla desde la primera pagina`() = runTest {
         val viewModel = PortadaViewModel(repository, pageUrl)
         advanceUntilIdle()
-        assertEquals(SortOrder.entries, viewModel.uiState.value.sortOptions)
+        // Los de «Filtrar» en la app oficial; Recomendados no, sin sesión.
+        assertEquals(
+            listOf(SortOrder.POPULAR, SortOrder.LATEST, SortOrder.AZ, SortOrder.ZA),
+            viewModel.uiState.value.sortOptions,
+        )
         assertEquals(SortOrder.POPULAR, viewModel.uiState.value.currentSort)
         assertEquals(listOf("popular"), viewModel.uiState.value.gridItems.map { it.id })
 
@@ -105,6 +111,28 @@ class CategorySortTest {
 
         assertEquals(SortOrder.AZ, viewModel.uiState.value.currentSort)
         assertEquals(listOf("a"), viewModel.uiState.value.gridItems.map { it.id })
+    }
+
+    @Test
+    fun `recomendados es otra lista y solo con sesion`() = runTest {
+        val recommended = "https://api.atresplayer.com/client/v1/row/recommended?context=categoria&contextValue=series"
+        repository.feeds = mapOf(pageUrl to sampleFeed(listOf(categoryRow.copy(recommendedUrl = recommended))))
+        repository.pageItems = repository.pageItems + (recommended to listOf(sampleItem("para-ti", "Para ti")))
+        val viewModel = PortadaViewModel(repository, pageUrl)
+        advanceUntilIdle()
+        assertTrue(SortOrder.RECOMMENDED !in viewModel.uiState.value.sortOptions)
+
+        viewModel.setSignedIn(true)
+        assertEquals(SortOrder.RECOMMENDED, viewModel.uiState.value.sortOptions.first())
+        viewModel.setSort(SortOrder.RECOMMENDED)
+        advanceUntilIdle()
+        assertEquals(listOf("para-ti"), viewModel.uiState.value.gridItems.map { it.id })
+
+        // Al salir de la cuenta vuelve al orden de la API.
+        viewModel.setSignedIn(false)
+        advanceUntilIdle()
+        assertEquals(SortOrder.POPULAR, viewModel.uiState.value.currentSort)
+        assertEquals(listOf("popular"), viewModel.uiState.value.gridItems.map { it.id })
     }
 
     @Test

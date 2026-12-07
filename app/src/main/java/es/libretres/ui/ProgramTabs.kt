@@ -71,6 +71,8 @@ val FormatDetail.facts: FichaFacts
         ageRating = ageRating,
         originalTitle = originalTitle,
         tags = tags,
+        languages = languages,
+        contentWarnings = contentWarnings,
     )
 
 /** Si la fila ya ha cargado y trae algo. */
@@ -113,11 +115,15 @@ data class FichaFacts(
     val ageRating: String? = null,
     val originalTitle: String? = null,
     val tags: List<ExploreEntry> = emptyList(),
+    /** Versiones (`VE`, `VO`, `SUBTITLES`), ya en el orden de la API. */
+    val languages: List<String> = emptyList(),
+    /** Descriptores de contenido que acompañan a la edad. */
+    val contentWarnings: List<String> = emptyList(),
 ) {
     /** Sin nada que contar no se enseña nada. */
     val isEmpty: Boolean
         get() = listOfNotNull(description, channelTitle, productionYear, genre, category, ageRating, originalTitle)
-            .none { it.isNotBlank() } && tags.isEmpty()
+            .none { it.isNotBlank() } && tags.isEmpty() && languages.isEmpty() && contentWarnings.isEmpty()
 
     /**
      * Si la pestaña de detalles tiene algo que enseñar. La sinopsis no cuenta: va en
@@ -138,6 +144,9 @@ data class FichaFacts(
         genre?.takeIf { it.isNotBlank() && !tagsContainGenre }?.let { add(R.string.detail_genre to it) }
         category?.takeIf { it.isNotBlank() }?.let { add(R.string.detail_category to it) }
         ageRating?.takeIf { it.isNotBlank() }?.let { add(R.string.detail_age to it.ageRatingLabel()) }
+        // Lo que la app oficial enseña junto a la edad al empezar a reproducir.
+        contentWarnings.takeIf { it.isNotEmpty() }?.let { add(R.string.detail_warnings to it.joinToString(", ")) }
+        languages.takeIf { it.isNotEmpty() }?.let { add(R.string.detail_languages to languageLabel(it)) }
         originalTitle?.takeIf { it.isNotBlank() }?.let { add(R.string.detail_original_title to it) }
     }
 
@@ -145,3 +154,20 @@ data class FichaFacts(
     private val tagsContainGenre: Boolean
         get() = tags.any { tag -> tag.kind == ContentKind.GENRE }
 }
+
+/**
+ * «Versión española · Subtítulos»: los códigos de `languages` en palabras. La app
+ * oficial pone siglas (VE, VO, SUB); escritas se entienden sin conocerlas. Un código
+ * desconocido se enseña tal cual, mejor que perderlo.
+ */
+internal fun languageLabel(codes: List<String>): String = codes.distinct().joinToString(" · ") { code ->
+    when (code.uppercase()) {
+        "VE" -> "Versión española"
+        "VO" -> "Versión original"
+        "VOS", "VOSE" -> "Versión original subtitulada"
+        "SUBTITLES", "SUB" -> "Subtítulos"
+        "AD" -> "Audiodescripción"
+        else -> code
+    }
+}
+

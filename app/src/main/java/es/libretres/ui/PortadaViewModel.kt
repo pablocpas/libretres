@@ -45,6 +45,8 @@ data class PortadaUiState(
     val gridRow: HomeRow? = null,
     /** Orden elegido para la rejilla; `null` es el que publica la API. */
     val gridSort: SortOrder? = null,
+    /** Con sesión, la categoría ofrece también sus «Recomendados». */
+    val signedIn: Boolean = false,
     val gridPage: Int = 0,
     val gridTotalPages: Int = 0,
     val isLoadingMore: Boolean = false,
@@ -65,17 +67,26 @@ data class PortadaUiState(
 
     val gridHasMore: Boolean get() = gridTotalPages > 0 && gridPage < gridTotalPages
 
-    /** Órdenes que admite la rejilla: los de una categoría completa, o ninguno. */
+    /**
+     * Órdenes que admite la rejilla: los de «Filtrar» en una categoría completa, o
+     * ninguno. Recomendados, sólo si la categoría lo publica y hay sesión: sin ella
+     * la API devuelve la lista vacía.
+     */
     val sortOptions: List<SortOrder>
-        get() = if (gridRow?.sortable == true) SortOrder.entries else emptyList()
+        get() {
+            val row = gridRow?.takeIf { it.sortable } ?: return emptyList()
+            return SortOrder.entries.filter { it != SortOrder.RECOMMENDED || (signedIn && row.recommendedUrl != null) }
+        }
 
     /** El orden que se ve ahora: el elegido o, si no, el de la API (más vistos). */
     val currentSort: SortOrder
         get() = gridSort ?: gridRow?.defaultSort ?: SortOrder.POPULAR
 
-    /** URL de la rejilla en el orden elegido. */
+    /** URL de la rejilla en el orden elegido; en el de la API, la suya tal cual. */
     val gridUrl: String?
-        get() = gridRow?.let { row -> gridSort?.let(row::sortedUrl) ?: row.contentUrl }
+        get() = gridRow?.let { row ->
+            gridSort?.takeIf { it != row.defaultSort }?.let(row::sortedUrl) ?: row.contentUrl
+        }
 }
 
 /**
@@ -242,6 +253,16 @@ class PortadaViewModel(
                     )
                 }
             }
+        }
+    }
+
+    /** Al entrar o salir de la cuenta: sin sesión, Recomendados vuelve al orden de la API. */
+    fun setSignedIn(signedIn: Boolean) {
+        val state = mutableUiState.value
+        if (state.signedIn == signedIn) return
+        mutableUiState.update { it.copy(signedIn = signedIn) }
+        if (!signedIn && state.gridSort == SortOrder.RECOMMENDED) {
+            setSort(state.gridRow?.defaultSort ?: SortOrder.POPULAR)
         }
     }
 

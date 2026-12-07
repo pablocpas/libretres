@@ -250,6 +250,10 @@ internal fun TvDetailsPanel(
             format.genre?.let { stringResource(R.string.detail_genre) to it },
             format.category?.let { stringResource(R.string.detail_category) to it },
             format.ageRating?.let { stringResource(R.string.detail_age) to it.ageRatingLabel() },
+            format.contentWarnings.takeIf { it.isNotEmpty() }
+                ?.let { stringResource(R.string.detail_warnings) to it.joinToString(", ") },
+            format.languages.takeIf { it.isNotEmpty() }
+                ?.let { stringResource(R.string.detail_languages) to es.libretres.ui.languageLabel(it) },
             format.originalTitle?.let { stringResource(R.string.detail_original_title) to it },
         ).forEach { (label, value) ->
             Row(modifier = Modifier.padding(vertical = 4.dp)) {
@@ -375,9 +379,28 @@ private fun TvProgramHeader(
             )
         }
         Spacer(Modifier.height(16.dp))
+        val trailerLabel = stringResource(R.string.action_trailer)
+        val firstMinutesLabel = stringResource(R.string.action_first_minutes)
+        // Primeros minutos y tráiler, junto a los botones como en la app oficial.
+        val extras: @Composable () -> Unit = {
+            detail?.firstMinutes?.let { clip ->
+                TvChoiceButton(firstMinutesLabel, selected = false) { onPlay(clip.copy(title = firstMinutesLabel), false) }
+            }
+            detail?.trailer?.let { clip ->
+                TvChoiceButton(trailerLabel, selected = false) { onPlay(clip.copy(title = trailerLabel), false) }
+            }
+        }
         if (suggestion == null && favorite != null) {
             // Sin nada que reproducir, "Mi lista" va sola y se lleva el foco.
-            TvFavoriteButton(favorite, Modifier.initialFocus())
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                TvFavoriteButton(favorite, Modifier.initialFocus())
+                extras()
+            }
+            Spacer(Modifier.height(16.dp))
+        } else if (suggestion == null && (detail?.trailer != null || detail?.firstMinutes != null)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                extras()
+            }
             Spacer(Modifier.height(16.dp))
         }
         suggestion?.let { target ->
@@ -402,6 +425,7 @@ private fun TvProgramHeader(
                     }
                 }
                 favorite?.let { TvFavoriteButton(it) }
+                extras()
             }
             Spacer(Modifier.height(16.dp))
         }

@@ -105,8 +105,9 @@ class ApiModelCoverageTest {
     private val rowFieldsIgnoredOnPurpose = setOf(
         // No se pintan pre-títulos de fila.
         "hidePretitle",
-        // Sugerencias de orden de la API, no de presentación.
-        "recommended", "defaultSortType",
+        // Marca de fila recomendada: el orden y los «Recomendados» de una categoría
+        // se leen de `defaultSortType` y `hrefRecommended`.
+        "recommended",
     )
 
     /**
@@ -121,11 +122,11 @@ class ApiModelCoverageTest {
         // buscador o desde las filas de la propia ficha.
         "categories", "channels", "newsChannels", "search", "shorts", "menuU7Ds",
         "packages", "categoryLink", "genreLink", "linkClips", "linkLive", "linkNews",
-        "linkPremium", "linkProgramming", "linkTrailer", "linkU7D", "linkVertical",
+        "linkPremium", "linkProgramming", "linkU7D", "linkVertical",
         "rowLive", "recommendedFormats", "continueWatching",
         // Metadatos de servidor, SEO y accesibilidad que no se pintan.
         "inverseOrder", "lastModifiedDate", "metricType", "transcodeProfiled",
-        "seoTitle", "seoDescription", "officialSite", "rrss", "languages",
+        "seoTitle", "seoDescription", "officialSite", "rrss",
         "urlAudioDescription", "urlNextRecording", "startOver",
         // Marca de tráiler: no se ha visto ningún caso con valor en las capturas.
         "isTrailer",

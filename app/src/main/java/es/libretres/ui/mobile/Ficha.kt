@@ -1,5 +1,10 @@
 package es.libretres.ui.mobile
 
+import es.libretres.domain.CatalogItem
+import es.libretres.domain.FormatDetail
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.AssistChip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.heightIn
@@ -433,3 +438,41 @@ internal fun ExpandableText(text: AnnotatedString) {
         }
     }
 }
+
+/** Un acceso de la cabecera de la ficha a otro vídeo: tráiler, primeros minutos, capítulo completo. */
+internal data class FichaLink(val label: String, val onClick: () -> Unit)
+
+/**
+ * Accesos secundarios bajo el botón principal, como pastillas: la app oficial pone
+ * el tráiler y los primeros minutos junto a «Reproducir». Sin ninguno, no ocupa nada.
+ */
+@Composable
+internal fun FichaLinks(links: List<FichaLink>) {
+    if (links.isEmpty()) return
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.padding(top = 8.dp),
+    ) {
+        links.forEach { link ->
+            AssistChip(
+                onClick = link.onClick,
+                label = { Text(link.label) },
+                leadingIcon = {
+                    Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(AssistChipDefaults.IconSize))
+                },
+            )
+        }
+    }
+}
+
+/** Tráiler y primeros minutos de un formato, en el orden de la app oficial. */
+@Composable
+internal fun formatLinks(detail: FormatDetail?, onPlay: (CatalogItem) -> Unit): List<FichaLink> {
+    val trailer = stringResource(R.string.action_trailer)
+    val firstMinutes = stringResource(R.string.action_first_minutes)
+    return listOfNotNull(
+        detail?.firstMinutes?.let { item -> FichaLink(firstMinutes) { onPlay(item.copy(title = firstMinutes)) } },
+        detail?.trailer?.let { item -> FichaLink(trailer) { onPlay(item.copy(title = trailer)) } },
+    )
+}
+

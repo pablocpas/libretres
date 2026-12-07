@@ -128,7 +128,18 @@ internal fun VideoContent(
                 notice = stringResource(R.string.blocked_login).takeIf { item.requiresAccount && !signedIn },
                 synopsis = state.facts.description?.let(::AnnotatedString),
                 progress = resume?.progress,
-                actions = { VideoPlayButton(item, resume, onPlay, onOpenItem, favorite) },
+                actions = {
+                    VideoPlayButton(item, resume, onPlay, onOpenItem, favorite)
+                    // Desde un clip, el capítulo del que sale; y el tráiler, si lo hay.
+                    val fullEpisode = stringResource(R.string.action_full_episode)
+                    val trailer = stringResource(R.string.action_trailer)
+                    FichaLinks(
+                        listOfNotNull(
+                            state.fullEpisode?.let { episode -> FichaLink(fullEpisode) { onOpenItem(episode) } },
+                            state.trailer?.let { clip -> FichaLink(trailer) { onPlay(clip.copy(title = trailer), false, false) } },
+                        ),
+                    )
+                },
             )
         },
         tabs = if (tabs.size > 1) {

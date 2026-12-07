@@ -40,6 +40,10 @@ data class VideoUiState(
     val facts: FichaFacts = FichaFacts(),
     /** El canal de la cadena, resuelto por su id. */
     val channel: Channel? = null,
+    /** En un clip, el capítulo entero del que sale. */
+    val fullEpisode: CatalogItem? = null,
+    /** Tráiler, si la ficha lo publica. */
+    val trailer: CatalogItem? = null,
     val isLoading: Boolean = true,
     val error: LoadError? = null,
 ) {
@@ -119,7 +123,17 @@ class VideoViewModel(
                             ageRating = item.ageRating,
                             originalTitle = item.originalTitle,
                             tags = page.tags,
+                            languages = page.languages,
+                            contentWarnings = page.contentWarnings,
                         ),
+                        fullEpisode = page.fullEpisode?.let { episode ->
+                            episode.copy(
+                                title = item.formatTitle ?: item.title,
+                                formatId = item.formatId,
+                                formatTitle = item.formatTitle,
+                            )
+                        },
+                        trailer = page.trailer?.takeIf { it.resourceId != item.resourceId },
                         isLoading = false,
                     )
                 }

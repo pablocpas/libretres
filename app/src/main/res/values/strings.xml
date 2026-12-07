@@ -10,6 +10,8 @@
     <string name="sort_popular">Más vistos</string>
     <string name="sort_latest">Últimos</string>
     <string name="sort_az">A-Z</string>
+    <string name="sort_za">Z-A</string>
+    <string name="sort_recommended">Recomendados</string>
     <string name="tab_my_list">Mi lista</string>
 
     <string name="search_hint">Series, programas, películas…</string>
@@ -116,6 +118,13 @@
     <string name="detail_genre">Género</string>
     <string name="detail_category">Categoría</string>
     <string name="detail_age">Edad</string>
+    <string name="detail_languages">Idiomas</string>
+    <string name="detail_warnings">Contenido</string>
+    <string name="action_trailer">Tráiler</string>
+    <string name="action_first_minutes">Primeros minutos</string>
+    <string name="action_full_episode">Ver capítulo completo</string>
+    <string name="calendar_locked">Esta casilla se abre el día %1$d</string>
+    <string name="calendar_locked_generic">Esta casilla todavía no se ha abierto</string>
     <string name="detail_original_title">Título original</string>
     <string name="program_no_episodes">Todavía no hay capítulos disponibles</string>
     <string name="program_continue_episode">Continuar · %1$s</string>

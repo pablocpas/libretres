@@ -318,6 +318,10 @@ class ProgramViewModel(
             webPath = item.webPath ?: previous?.webPath,
             playerHref = detail.playerHref,
             continueWatchingUrl = null,
+            trailer = detail.trailer ?: previous?.trailer,
+            firstMinutes = detail.firstMinutes ?: previous?.firstMinutes,
+            languages = detail.languages.ifEmpty { previous?.languages.orEmpty() },
+            contentWarnings = detail.contentWarnings.ifEmpty { previous?.contentWarnings.orEmpty() },
         )
     }
 
